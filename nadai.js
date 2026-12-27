@@ -34,7 +34,7 @@ export const which=()=>{try{return localStorage.getItem('fukui-katachi')||'x'}ca
 // 境内まるごとの形（www/meisho/keidai、一覧は node tools/keidai-list.mjs）。中に入っている名所は、単独の形を出さない
 const IN={kehi:['氣比神宮 大鳥居'],eiheiji:['永平寺 山門','永平寺 法堂','永平寺 唐門'],enuma:['長流亭'],kannon:['加賀大観音']},KD=[];
 // 専用の外観を作った店や建物（www/tate）。枚の番号 → ファイル
-const TATE={'0_0':['hotel','../meisho/fukui-kencho'],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','../meisho/tsuruga-station','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
+const TATE={'0_0':['hotel','../meisho/fukui-kencho',...['usa','jiyu','jungle','taiyo','maruyama','owada'].map(n=>'../meisho/hall-'+n)],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','../meisho/tsuruga-station','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
 const SUGI=2,within=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!==p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 const GOT={};export async function meishoLoad(D){{// 枚は端が1600mずつ重なっていて、端に近づくととなりの枚へ移る。となりの枚で登録した建物も、この枚に入っていれば同じ場所に出す
  let L0={};try{L0=await(await fetch('meisho/keidai/ichiran.json')).json()}catch{}const[i,j]=mai.id.split('_').map(Number),work=[];
