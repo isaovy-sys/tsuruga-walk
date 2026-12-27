@@ -81,42 +81,47 @@ export function sideScene(S){
 // 路面や水面だけに鏡像を描く。通常時には鏡像用の描画は行わない。
 export function optics(renderer,scene,cam,S){
  const U=CITY,side=S.reflect;
- const envRT=new T.WebGLCubeRenderTarget(mobile?96:ultra?512:192,{type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
- const cube=new T.CubeCamera(.35,265,envRT);U.urban.value=envRT.texture;
+ // 映りこみは2枚を使い回す。動いている間は1コマに1面ずつ裏の1枚へ描き、6面そろったら入れかえる
+ const mk=()=>new T.WebGLCubeRenderTarget(mobile?96:ultra?384:192,{type:T.UnsignedByteType,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
+ let front=mk(),back=mk(),face=-1,made=false,odd=0;
+ const cube=new T.CubeCamera(.35,265,front);U.urban.value=front.texture;
+ function side6(i){if(cube.coordinateSystem!==renderer.coordinateSystem){cube.coordinateSystem=renderer.coordinateSystem;cube.updateCoordinateSystem()}if(cube.parent===null)cube.updateMatrixWorld();back.texture.generateMipmaps=i===5;renderer.setRenderTarget(back,i);renderer.render(side.scene,cube.children[i]);
+  if(i===5){[front,back]=[back,front];U.urban.value=front.texture;U.eyeCity.value.copy(cube.position);made=true}}
+ // 水面の鏡：小さな水路や、離れた水、高い空からは使わない（空と街の映りこみだけになる）
+ const wide=w=>w.ar??=(()=>{let a=0;const p=w.p;for(let i=0,j=p.length-1;i<p.length;j=i++)a+=(p[j][0]+p[i][0])*(p[j][1]-p[i][1]);return Math.abs(a/2)})();
+ function waterAt(eye){if(mobile)return null;const y=S.waterPlane(eye.x,eye.z);if(y===null||cam.position.y-y>45)return null;const seen=new Set();for(let i=-100;i<=100;i+=100)for(let j=-100;j<=100;j+=100)for(const w of S.wg.at(eye.x+i,eye.z+j)){if(seen.has(w))continue;seen.add(w);if(wide(w)>500&&w.p.some((p,k)=>{const q=w.p[(k+1)%w.p.length],u=q[0]-p[0],v=q[1]-p[1],t=Math.max(0,Math.min(1,((eye.x-p[0])*u+(eye.z-p[1])*v)/(u*u+v*v||1)));return Math.hypot(p[0]+u*t-eye.x,p[1]+v*t-eye.z)<75}))return y}return null}
+ let wx0=1e9,wz0=1e9,wy=null;const water=eye=>{if(Math.hypot(eye.x-wx0,eye.z-wz0)>6||cam.position.y-(wy??-1e9)>45){wx0=eye.x;wz0=eye.z;wy=waterAt(eye)}return wy};
  const mirror=new T.PerspectiveCamera(),v=new T.Vector3(),up=new T.Vector3(),last=new T.Vector3(1e6,1e6,1e6),clear=new T.Color();
  let was='',mrt=null,visible=-1,dirty=true,dv=0,mark=-1;
  function update(level,eye,t){
    const wet=S.WU.wet.value;
    U.rainTime.value=t;U.uStreet.value=level>0?1:0;
-   U.reflectMix.value=0;S.riverMix.value=0;
+   if(level===0||mobile){U.reflectMix.value=0;S.riverMix.value=0}
    if(level===0)return;
    const day=S.SKY.day.value,shade=S.WU.night.value;
    const key=[day,shade,S.se,S.SKY.ph.value,S.live.size,level].join('.');
    const move=(eye.x-last.x)**2+(eye.z-last.z)**2;
    const newLight=was!==key;
-   const renew=move>(mobile&&level<2?8:1.5)||newLight||dirty;
-   const river=level>=2||!mobile?S.waterPlane(eye.x,eye.z):null;
-   const mirrorOn=river!==null||wet>.065&&(level>=2||!mobile||S.WU.wet.value>.56);
+   if(face<0&&(move>(mobile?30:9)||newLight||dirty))face=0;
+   const renew=face>=0,river=water(eye),mirrorOn=river!==null||!mobile&&wet>.065;odd^=1;
+   if(!mirrorOn){U.reflectMix.value=0;S.riverMix.value=0;mark=-1}
    if(!renew&&!mirrorOn)return;
    const restore=renderer.shadowMap.autoUpdate;
    renderer.shadowMap.autoUpdate=false;
    const target=renderer.getRenderTarget(),oldA=renderer.getClearAlpha();renderer.getClearColor(clear);
    try{
     if(renew){
-      cube.position.set(eye.x,S.floor(eye.x,eye.z)+1.26,eye.z);
-      side.update(cube.position);renderer.setClearColor(0,0);
-      cube.update(renderer,side.scene);U.eyeCity.value.copy(cube.position);
-      last.copy(cube.position);was=key;dirty=false;
+      if(face===0){cube.position.set(eye.x,S.floor(eye.x,eye.z)+1.26,eye.z);cube.updateMatrixWorld();side.update(cube.position);last.copy(cube.position);was=key;dirty=false}
+      renderer.setClearColor(0,0);if(made){side6(face);face=face===5?-1:face+1}else{for(let i=0;i<6;i++)side6(i);face=-1}
     }
     if(!mirrorOn)return;
-    const size=renderer.domElement,ratio=(mobile?level===1?.32:.46:level>2?.62:.55);
+    const size=renderer.domElement,ratio=level>2?.5:.45;
     const w=Math.floor(size.width*ratio),h=Math.floor(size.height*ratio);
     if(!mrt||mrt.width!==w||mrt.height!==h){
       mrt?.dispose();mrt=new T.WebGLRenderTarget(w,h,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});mark=-1
     }
-    if(mobile&&level===1&&mark>=0&&t>=mark&&t-mark<.06&&Math.abs(cam.quaternion.dot(mirror.userData.q))>.9998){
-      U.reflectMix.value=.84;return
-    }
+    // 鏡は2コマに1回。描いた時の向き（mirrorVP）で貼るので、間のコマでもずれない
+    if(mark>=0&&odd&&(river!==null)===(S.riverMix.value>0)&&Math.abs(cam.quaternion.dot(mirror.userData.q))>.9992)return;
     mark=t;cam.updateMatrixWorld();const height=river??(S.floor(eye.x,eye.z)+.06);U.mirrorY.value=height;
     mirror.position.copy(cam.position);mirror.position.y=2*height-cam.position.y;
     cam.getWorldDirection(v);v.y=-v.y;up.set(0,1,0).applyQuaternion(cam.quaternion);up.y=-up.y;
@@ -136,11 +141,13 @@ export function optics(renderer,scene,cam,S){
     renderer.setRenderTarget(mrt);renderer.setClearColor(scene.fog.color,1);
     // 同じ光源を使い、道路を非表示にして自己参照と反射面の突き抜けを防ぐ。
     const masked=[];
+    // 鏡には近くの区画だけを映す
+    for(const c of S.live.values()){const x=-2200+(c.i/17|0)*400+200,z=-5200+c.i%17*400+200;if(c.grp.visible&&Math.hypot(x-cam.position.x,z-cam.position.z)>520){masked.push(c.grp);c.grp.visible=false}}
     scene.traverseVisible(o=>{
       if(o.material?.userData.noWater||o.material?.userData.floor||o.userData?.noReflection||o.isPoints&&o.frustumCulled===false){masked.push(o);o.visible=false}
     });
     try{renderer.render(scene,mirror)}finally{for(const o of masked)o.visible=true}
-    U.puddle.value=mrt.texture;if(river!==null)S.riverMix.value=1;else U.reflectMix.value=mobile?.87:1;
+    U.puddle.value=mrt.texture;S.riverMix.value=river!==null?1:0;U.reflectMix.value=river!==null?0:1;
    }finally{
     renderer.setRenderTarget(target);renderer.setClearColor(clear,oldA);renderer.shadowMap.autoUpdate=restore;
    }

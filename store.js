@@ -1,6 +1,6 @@
 // 地図にある飲食店や商店を、種類ごとの店構えにする。一覧は stores.json（tools/stores.mjs で作る）。
 // 絵は1枚にまとめ、壁の前に薄い店先・ひさし・店名の板・のれん・ちょうちん・置き看板を足す
-import {mai} from './mai.js';
+import {mai,mise} from './mai.js';
 import * as T from 'three';import {cv,tex,mobile,akeru} from './tex.js';import {chains,chainWall,which} from './chain.js';import {ADD,LAB} from './shop-data.js';
 // 種類ごとの [壁, 腰壁, 枠, 奥の明かり, 窓の形, 戸の形, 店名の板の色と字の色（複数から選ぶ）, ひさし, のれん, ちょうちん, 置き看板]
 // 窓 L格子 G大きなガラス S小窓 F品物の棚 Tシャッター　戸 L格子戸 G自動ドア W木の扉　ひさし w木 c布 m板
@@ -24,9 +24,9 @@ export const KIND=[
 const NW=['酒処','やきとり','らーめん','お食事処','寿　し','焼　肉'],NC=[['#1f2d4d','#fff'],['#a32018','#fff'],['#c4241a','#fff8d8'],['#efe6d0','#2c2018'],['#f5f0e2','#1f2f55'],['#2a1713','#ffb45a']];
 const VT=[['#f7ead0','#9c1c14','生ビール','冷えてます'],['#c8241a','#fff','焼鳥','一本から'],['#3b1f4c','#ffd9f2','カラオケ','営業中'],['#f4c81e','#b2170f','餃子','ラーメン'],['#efe6d0','#38261a','日替定食','ランチ'],['#fbf7ea','#1b3566','にぎり','地魚入荷'],['#241815','#ff9240','焼肉','ホルモン'],['#3a281d','#f5dfb6','珈琲','モーニング'],['#fff6df','#a4281c','ランチ','本日の一皿'],['#fdf3e4','#8a4a28','焼きたて','できました']];
 export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
- const L=await fetch(mai.base+'stores.json').then(r=>r.ok?r.json():[]).catch(()=>[]),at=new Map(),by=new Map(),lab=new Map(Object.entries(LAB));
+ const L=mai.home?await fetch('stores.json').then(r=>r.ok?r.json():[]).catch(()=>[]):(mise.d?.st||[]).map(q=>q.slice(0,5)),at=new Map(),by=new Map(),lab=new Map(mai.home?Object.entries(LAB):(mise.d?.st||[]).filter(q=>q[5]).map(q=>[q[0]+','+q[1]+','+q[4],q[5]]));
  // 地図にあるのに店構えが無かった所（shop-data.js）を足す
- for(const q of ADD){L.push([q[1],q[2],q[7],q[8],q[9]]);lab.set(q[1]+','+q[2]+','+q[9],q[10])}
+ if(mai.home)for(const q of ADD){L.push([q[1],q[2],q[7],q[8],q[9]]);lab.set(q[1]+','+q[2]+','+q[9],q[10])}
  // 和風の飲み屋・そば・寿司のほかは、住宅の形ではなく店の建物にする（3）
  for(const q of L)if(q[3]===1&&![0,1,2,4,5].includes(q[2]))q[3]=3;
  for(const[x,z,K,f,u]of L){const k=x+','+z;(by.get(k)||by.set(k,new Map()).get(k)).set(u,[K,f]);const c=Math.floor(x/2)*9999+Math.floor(z/2);(at.get(c)||at.set(c,[]).get(c)).push([x,z,f,K])}
@@ -69,13 +69,13 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
  const map=akeru(tex(c,true,false)),m=EM.store=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe6c4,emissiveIntensity:0,roughness:.5,side:T.DoubleSide}),.35,.2);S.night.push(m);
  const CB=chains({S,EM,wx,lin,H,obox,gbf,api:{R,C,pane,mixc,use:v=>{g=v||g0}}});S.chainWall=chainWall;
  // 同じ店が地図に2つ重なって入っている時は、1軒として壁いっぱいに作る
- S.chainOne=sl=>{const M=new Map();for(let i=0;i<sl.length;i++){const s=sl[i],I=s.shape??which(s[0],s[1],s[2]);if(I<0)continue;const k=I+','+s[1]+','+s[2],a=M.get(k);if(a){a.solo=(by.get(s[1]+','+s[2])?.size||0)<=2;sl.splice(i--,1)}else M.set(k,s)}};
+ S.chainOne=sl=>{const M=new Map();for(let i=0;i<sl.length;i++){const s=sl[i],I=s.shape??which(s[0],s[1],s[2]);if(!(I>=0&&mise.has(I)))continue;const k=I+','+s[1]+','+s[2],a=M.get(k);if(a){a.solo=(by.get(s[1]+','+s[2])?.size||0)<=2;sl.splice(i--,1)}else M.set(k,s)}};
  const W1=[1,1,1],key=(k,x,z)=>gbf(k+'|d|'+Math.floor(x/100)+'|'+Math.floor(z/100),x,z);
  const hash=(x,z)=>{let s=Math.abs(Math.round(x*53+z*197))%2147483000+1;s=s*16807%2147483647;return()=>(s=s*16807%2147483647)/2147483647};
  // 1軒ずつ。s = 地図の看板 [店名,x,z,外向き,横幅,高さ,…]。店名の板の場所を返す（看板の字は city.js が貼る）
  S.storeFront=s=>{const[n,x,z,nx,nz,l,HH,,u]=s,e=by.get(x+','+z),me=e?.get(u);if(!me)return null;
   const N=s.solo?1:Math.min(e.size,Math.max(1,Math.floor(l/3.3))),j=s.solo?0:[...e.keys()].sort((a,b)=>a-b).indexOf(u);if(j>=N)return null;
-  {const I=s.shape??which(n,x,z,HH);if(I>=0)return CB(I,{name:n,x,z,nx,nz,sw:l/N,o:(j-(N-1)/2)*l/N,fl:me[1]===3?1:me[1],HH,free:([X,Z])=>roadD(X,Z)>.3&&!inB(X,Z)})}
+  {const I=s.shape??which(n,x,z,HH);if(I>=0&&mise.has(I))return CB(I,{name:n,x,z,nx,nz,sw:l/N,o:(j-(N-1)/2)*l/N,fl:me[1]===3?1:me[1],HH,free:([X,Z])=>roadD(X,Z)>.3&&!inB(X,Z)})}
   const[K,fl]=me,D0=KIND[K],rr=hash(x+j*3,z),U=nz,V=-nx,sw=l/N,w=Math.min(sw-.16,fl===2?15:fl===3?13:9.5),o=(j-(N-1)/2)*sw,P=(a,d)=>[x+U*(o+a)+nx*d,z+V*(o+a)+nz*d];
   let y=1e9;for(const a of[-w/2,0,w/2])y=Math.min(y,H(...P(a,.4)));const box=(k,a,d,ww,dd,A,B,col,bt=0)=>{const[X,Z]=P(a,d);obox(key(k,X,Z),X,Z,U,V,ww,dd,y+A,y+B,col,bt)},hx=k=>{const n=parseInt(k.slice(1),16);return lin(n>>16,n>>8&255,n&255)};
   const face=(a,b,A,B,d,px,py,pw,ph,d2=d)=>{const g=key('store',...P((a+b)/2,d)),v=(t,h,X,Y,q)=>{const[i,k]=P(t,q);return g.v(i,y+h,k,nx,0,nz,X/2048,1-Y/2560,W1)};g.q(v(a,A,px+1.5,py+ph-1.5,d),v(b,A,px+pw-1.5,py+ph-1.5,d),v(b,B,px+pw-1.5,py+1.5,d2),v(a,B,px+1.5,py+1.5,d2))};

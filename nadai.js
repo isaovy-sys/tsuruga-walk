@@ -1,6 +1,7 @@
 // 名所の専用の形（福井駅以外の枚）。位置と向きは地図の点と建物の輪郭から、寸法は公表されている高さなどから。
 // 細部は写真を写し取った物ではなく、よく知られた形に合わせた推定
 import * as T from 'three'
+import {mobile} from './tex.js'
 import {mai} from './mai.js'
 import {rock,grid} from './iwa.js'
 const lerp=(a,b,t)=>a+(b-a)*t,h1=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)}
@@ -102,10 +103,12 @@ export function nadai({S,D,scene,H,kit,images,lin,EM,M,wx,inst}){
   groups:KD,
   // 区画ごと：境内の木を足し、作った建物に重なる木・鳥居・車をよける
   prep(C,n){if(C.kd||!KD.length)return;C.kd=1;const x0=-2200+Math.floor(n/17)*400,z0=-5200+n%17*400;for(const k of KD){if(!k.occ)continue;const hit=(x,z)=>k.occ.has(Math.floor(x/2)+','+Math.floor(z/2)),far=(x,z)=>Math.hypot(x-k.x,z-k.z)>k.r;if(x0>k.x+k.r||x0+400<k.x-k.r||z0>k.z+k.r||z0+400<k.z-k.r)continue
-   const on=(x,z)=>k.all.has(Math.floor(x/2)+','+Math.floor(z/2)),car=(x,z)=>[0,2,-2].some(a=>[0,2,-2].some(b=>on(x+a,z+b)));C.tr=C.tr.filter(t=>far(t[0],t[1])||!on(t[0],t[1]));if(C.to)C.to=C.to.filter(t=>!k.i.消す.some(p=>Math.hypot(k.x+p[0]-t[0],k.z+p[1]-t[1])<k.near)&&!hit(t[0],t[1]));if(C.park)C.park=C.park.filter(t=>far(t[0],t[1])||!car(t[0],t[1]));if(k.i.札){const no=(x,z)=>k.i.札.some(p=>Math.hypot(k.x+p[0]-x,k.z+p[1]-z)<p[2]);if(C.sg)C.sg=C.sg.filter(t=>!no(t[1],t[2]));if(C.ps)C.ps=C.ps.filter(t=>!no(t[0],t[1]))};for(const[a,b,r]of k.i.よける||[])for(const q of['tr','park','slots'])if(C[q])C[q]=C[q].filter(t=>Math.hypot(k.x+a-t[0],k.z+b-t[1])>r)
+   const on=(x,z)=>k.all.has(Math.floor(x/2)+','+Math.floor(z/2)),car=(x,z)=>[0,2,-2].some(a=>[0,2,-2].some(b=>on(x+a,z+b)));C.tr=C.tr.filter(t=>far(t[0],t[1])||!on(t[0],t[1]));if(C.to)C.to=C.to.filter(t=>!k.i.消す.some(p=>Math.hypot(k.x+p[0]-t[0],k.z+p[1]-t[1])<k.near)&&!hit(t[0],t[1]));if(C.park)C.park=C.park.filter(t=>far(t[0],t[1])||!car(t[0],t[1]));if(k.i.札){const no=(x,z)=>k.i.札.some(p=>Math.hypot(k.x+p[0]-x,k.z+p[1]-z)<p[2]);if(C.sg)C.sg=C.sg.filter(t=>!no(t[1],t[2]));if(C.ps)C.ps=C.ps.filter(t=>!no(t[0],t[1]))};if(C.sg)C.sg=C.sg.filter(t=>!t[9]||!hit(t[1]-t[3]*1.2,t[2]-t[4]*1.2)&&!hit(t[1]+t[3]*1.2,t[2]+t[4]*1.2));for(const[a,b,r]of k.i.よける||[])for(const q of['tr','park','slots'])if(C[q])C[q]=C[q].filter(t=>Math.hypot(k.x+a-t[0],k.z+b-t[1])>r)
    for(const[a,b,h]of k.i.木||[]){const x=k.x+a,z=k.z+b;if(x>=x0&&x<x0+400&&z>=z0&&z<z0+400)C.tr.push([x,z,h,h>=13?SUGI:0])}}},
   draw(k,p,cx,cz){for(const q of KD)if(Math.hypot(cx-q.x,cz-q.z)<q.r+60&&q.i.消す.some(e=>within(p,q.x+e[0],q.z+e[1]))){let a=0;p.forEach((s,i)=>{const e=p[(i+1)%p.length];a+=s[0]*e[1]-e[0]*s[1]});if(Math.abs(a)>160)p.forEach((s,i)=>kit.blk(s,p[(i+1)%p.length]));return true}
-   return list.some(o=>o.rb&&Math.hypot(cx-o.x,cz-o.z)<o.rb)},own:()=>false,extra(){},kei:(x,z,m=0)=>{const[i,j]=mai.id.split('_').map(Number);for(const id in KEI){const[a,b]=id.split('_').map(Number);if(KEI[id].some(k=>Math.hypot(x-k[0]-(a-i)*4800,z-k[1]-(b-j)*5200)<k[2]+m))return true}return false},
+   return list.some(o=>o.rb&&Math.hypot(cx-o.x,cz-o.z)<o.rb)},own:()=>false,extra(){},
+  // 遠くて見えない専用の建物は描かない
+  lod(x,z,up=0){for(const k of KD)if(k.g)k.g.visible=Math.hypot(k.x-x,k.z-z)<(mobile?700:2400)+k.r*(mobile?7:14)+up*(mobile?6:14)},kei:(x,z,m=0)=>{const[i,j]=mai.id.split('_').map(Number);for(const id in KEI){const[a,b]=id.split('_').map(Number);if(KEI[id].some(k=>Math.hypot(x-k[0]-(a-i)*4800,z-k[1]-(b-j)*5200)<k[2]+m))return true}return false},
   build(){for(const k of KD)try{const g=k.make(T,(x,z)=>H(k.x+x,k.z+z)),s=k.occ=new Set(),all=k.all=new Set(),v=new T.Vector3();g.position.x+=k.x;g.position.z+=k.z;for(const[a,b,c,d,w,y0,y1]of g.userData.ita||[])ita(k.x+a,k.z+b,k.x+c,k.z+d,w,y0,y1);g.updateMatrixWorld(true);let n=0;k.r=40
     g.traverse(m=>{if(!m.isMesh)return;m.receiveShadow=true;m.castShadow=m.material.name!=='hoso';if(!m.castShadow)return;if([].concat(m.material).some(q=>q.name==='akari'))m.onBeforeRender=()=>{m.material.emissiveIntensity=(S.WU?.night?.value||0)*1.6};const P=m.geometry.attributes.position;n+=P.count/3;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);k.r=Math.max(k.r,Math.hypot(v.x-k.x,v.z-k.z));all.add(Math.floor(v.x/2)+','+Math.floor(v.z/2));if(v.y>H(v.x,v.z)+.5)s.add(Math.floor(v.x/2)+','+Math.floor(v.z/2))}})
     k.near=45;{// 参道や石畳のような広い面は角の点しか無いので、面の中も埋める

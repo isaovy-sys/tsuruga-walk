@@ -1,5 +1,5 @@
 // ガソリンスタンド。場所と会社は fuel-data.js（地図データ）、形と色は実物の写真を見て描いている
-import * as T from 'three';import {cv,tex} from './tex.js';import DATA from './fuel-data.js'
+import * as T from 'three';import {cv,tex,chijime,akeru} from './tex.js';import DATA0 from './fuel-data.js';import {mai,mise} from './mai.js'
 const W=2048,HH=1024,JF='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif'
 // 絵の場所 [x,y,幅,高さ]
 const R={band:{eneos:[0,0,1016,120],apollo:[1032,0,1016,120],ja:[0,130,1016,120],cosmo:[1032,130,1016,120],plain:[0,260,1016,120]},
@@ -40,7 +40,8 @@ function paint(){
  box(R.lamp,'#ffffff')
  return c}
 export function fuel(S,EM){
- const t=tex(paint(),true,false);EM.fuel=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.42,side:T.DoubleSide});S.signM.push(EM.fuel)
+ const DATA=mai.home?DATA0:mise.d?.fu||[];if(!DATA.length)return{draw:()=>false,extra(){}}
+ const t=akeru(tex(chijime(paint(),.6),true,false));EM.fuel=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,roughness:.42,side:T.DoubleSide});S.signM.push(EM.fuel)
  const canopy=new Map(),office=new Map(),key=(x,z)=>Math.round(x)+','+Math.round(z),add=(m,x,z,q)=>{for(const a of[-1,0,1])for(const b of[-1,0,1])m.set(key(x+a,z+b),q)}
  for(const q of DATA){const s={b:q[0],x:q[1],z:q[2],own:!q[3]&&!q[4],ox:q[3],oz:q[4]};add(canopy,s.x,s.z,s);if(!s.own)add(office,s.ox,s.oz,s)}
  const inP=(p,x,z)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!==(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])k=!k;return k}

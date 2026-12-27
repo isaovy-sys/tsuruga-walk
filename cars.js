@@ -84,7 +84,7 @@ export async function fleet(url,wx,WU){
  const sc=cv(64,128),sg=sc.getContext('2d'),im=sg.createImageData(64,128);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const a=Math.abs(x-31.5)/32,e=Math.abs(y-63.5)/64,f=(v,q)=>{const t=Math.max(0,Math.min(1,(1-v)/q));return t*t*(3-2*t)};im.data[(y*64+x)*4+3]=255*f(a,.42)*f(e,.24)}sg.putImageData(im,0,0);const SH=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:tex(sc,true,false),color:0,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-7,polygonOffsetUnits:-24}),NP+ND);SH.frustumCulled=false;SH.count=0;
  const col=new Float32Array(4),setC=(i,h,l)=>{c.set(h);col[0]=c.r;col[1]=c.g;col[2]=c.b;col[3]=l;const d=B._colorsTexture.image.data;d[i*4]=c.r;d[i*4+1]=c.g;d[i*4+2]=c.b;d[i*4+3]=l;B._colorsTexture.needsUpdate=true};
  SH.userData.noReflection=true;
- const D1=mobile?13:22,D2=mobile?46:85,M=new T.Matrix4(),Mw=new T.Matrix4(),E=new T.Euler();
+ const D1=mobile?9:22,D2=mobile?48:85,M=new T.Matrix4(),Mw=new T.Matrix4(),E=new T.Euler();
  // 自車と同じ順で車体を傾け、車輪・影・灯火も同じ行列から配置する。
  const pose=(m,x,y,z,yaw,pitch=0,bank=0)=>m.makeRotationFromEuler(E.set(pitch,yaw,bank,'YXZ')).setPosition(x,y,z);
  let i=0,sh=0;const one=(k,q,m,h,l)=>{B.setGeometryIdAt(i,K[k].g[q]);B.setMatrixAt(i,m);setC(i,h,l);B.setVisibleAt(i,true);i++};
@@ -93,7 +93,7 @@ export async function fleet(url,wx,WU){
  let parkN=0;const detail=details(WU),interior=shell(panes);detail.group.add(interior.group);
  let nb=0;return{K,mesh:B,shadow:SH,bus:K.bus.m,extras:detail.group,
   // 止まっている車（たまに並べ直す）
-  park(l,x,z){detail.resetPark();const R=mobile?120:230,a=[];for(const p of l){const d=Math.hypot(p.x-x,p.z-z);if(d<R)a.push([d,p])}a.sort((p,q)=>p[0]-q[0]);i=0;sh=0;for(const[d,p]of a){const nr=d<D1,n=nr?5:1;if(i+n>NP)break;pose(p.m??=new T.Matrix4(),p.x,p.y,p.z,p.r,p.pitch,p.bank);if(nr){one(p.k,'near',p.m,p.c,0);whl(p.k,p.m,p.c,0,1,0)}else one(p.k,d<D2?'mid':'far',p.m,p.c,0);if(d<110)shade(p.k,p.m);if(d<28)detail.plate(p.k,p.m,Math.trunc(p.x*7+p.z*3)||1)}detail.savePark();parkN=sh;for(;i<NP;i++)B.setVisibleAt(i,false)},
+  park(l,x,z){detail.resetPark();const R=mobile?100:230,a=[];for(const p of l){const d=Math.hypot(p.x-x,p.z-z);if(d<R)a.push([d,p])}a.sort((p,q)=>p[0]-q[0]);i=0;sh=0;for(const[d,p]of a){const nr=d<D1,n=nr?5:1;if(i+n>NP)break;pose(p.m??=new T.Matrix4(),p.x,p.y,p.z,p.r,p.pitch,p.bank);if(nr){one(p.k,'near',p.m,p.c,0);whl(p.k,p.m,p.c,0,1,0)}else one(p.k,d<D2?'mid':'far',p.m,p.c,0);if(d<110)shade(p.k,p.m);if(d<28)detail.plate(p.k,p.m,Math.trunc(p.x*7+p.z*3)||1)}detail.savePark();parkN=sh;for(;i<NP;i++)B.setVisibleAt(i,false)},
   begin(){interior.group.visible=false;detail.begin();i=NP;sh=parkN;nb=0},
   car(k,x,y,z,yaw,h,l,d,sp=0,st=0,id=1,pitch=0,bank=0){pose(M,x,y,z,yaw,pitch,bank);if(k==='bus'){if(nb<4){K.bus.m.setMatrixAt(nb++,M);shade(k,M);detail.car(k,M,l,d,id)}return}const nr=d<D1*1.25,n=nr?5:1;if(i+n>NP+ND-6)return;detail.car(k,M,l,d,id);if(nr){one(k,'near',M,h,l);whl(k,M,h,l,sp,st)}else one(k,d<D2*1.3?'mid':'far',M,h,l);if(d<130)shade(k,M)},
   own(k,m,h,l,sp,st,angle=0){if(k==='rp3'){interior.group.visible=true;interior.group.matrix.copy(m);interior.group.matrixWorldNeedsUpdate=true;interior.steering.rotation.z=st*10.6;const sash=interior.sash;sash.matrix.makeRotationY(angle).setPosition(.797,0,-1.016).multiply(pivot);sash.matrixWorldNeedsUpdate=true;one(k,'door',swingMatrix.multiplyMatrices(m,sash.matrix),h,l)}detail.car(k,m,l,0,0,true);one(k,'near',m,h,l);whl(k,m,h,l,sp,st);shade(k,m)},

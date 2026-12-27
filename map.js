@@ -1,14 +1,14 @@
 // 地図画面：2本指・ホイール・ボタンで拡大、指で移動。近づくと建物の形と道の名前、お店の名前が出る
-import {mai,chunk} from './mai.js';import {currentChunk} from './tenants.js';import {KIND} from './store.js';import {chizu} from './chizu.js';
+import {mai,mise,chunk} from './mai.js';import {which} from './chain.js';import {currentChunk} from './tenants.js';import {KIND} from './store.js';import {chizu} from './chizu.js';
 const $=s=>document.getElementById(s),cl=(v,a,b)=>v<a?a:v>b?b:v;
 const CC=['#c2410c','#c2410c','#86308f','#c81e1e','#8a5a1c','#1d4f8f','#b0301a','#6b4423','#b45309','#0f7a4d','#a8557a','#5b5f97','#5b5f97','#4a6272','#1a6fa8','#4a6272'];
 export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
  const c=$('big'),box=$('mapBox'),info=$('mapInfo'),g=c.getContext('2d'),me=()=>P.car?C:P;
  let cx=0,cz=0,s=0,fit=0,w=0,h=0,pick=null,queued=false,kinds=null,shown=false;
- fetch(mai.base+'stores.json').then(r=>r.ok?r.json():[]).then(l=>{kinds=new Map(l.map(q=>[q[0]+','+q[1]+','+q[4],q[2]]));if(shown)ask()}).catch(()=>{});
+ (mai.home?fetch('stores.json').then(r=>r.ok?r.json():[]):Promise.resolve(mise.d?.st||[])).then(l=>{kinds=new Map(l.map(q=>[q[0]+','+q[1]+','+q[4],q[2]]));if(shown)ask()}).catch(()=>{});
  // 近づいた時だけ、その区画の建物とお店を読む
  const cells=new Map();function cell(i){let e=cells.get(i);if(e){cells.delete(i);cells.set(i,e);return e.d}e={d:null};cells.set(i,e);if(cells.size>24)cells.delete(cells.keys().next().value);
-  fetch(`${mai.base}c/${i}.json`).then(r=>r.json()).then(d=>mai.home?currentChunk(d):chunk(d)).then(d=>{const b=new Path2D();for(const[p,,ty]of d.b){if(ty===7)continue;b.moveTo(p[0]/10,p[1]/10);for(let k=2;k<p.length;k+=2)b.lineTo(p[k]/10,p[k+1]/10);b.closePath()}const seen=new Set();e.d={b,sg:d.sg.filter(q=>{if(!q[0])return false;const k=q[0]+Math.round(q[1]/12)+','+Math.round(q[2]/12);return !seen.has(k)&&seen.add(k)})};if(shown)ask()}).catch(()=>cells.delete(i));return null}
+  fetch(`${mai.base}c/${i}.json`).then(r=>r.json()).then(d=>mai.home?currentChunk(d):chunk(d,which,i)).then(d=>{const b=new Path2D();for(const[p,,ty]of d.b){if(ty===7)continue;b.moveTo(p[0]/10,p[1]/10);for(let k=2;k<p.length;k+=2)b.lineTo(p[k]/10,p[k+1]/10);b.closePath()}const seen=new Set();e.d={b,sg:d.sg.filter(q=>{if(!q[0])return false;const k=q[0]+Math.round(q[1]/12)+','+Math.round(q[2]/12);return !seen.has(k)&&seen.add(k)})};if(shown)ask()}).catch(()=>cells.delete(i));return null}
  const roads=S.roads.map(r=>{let a=1e9,b=1e9,x=-1e9,z=-1e9,l=0;r.p.forEach((q,i)=>{a=Math.min(a,q[0]);b=Math.min(b,q[1]);x=Math.max(x,q[0]);z=Math.max(z,q[1]);if(i)l+=Math.hypot(q[0]-r.p[i-1][0],q[1]-r.p[i-1][1])});return{r,a,b,x,z,l}}).sort((p,q)=>q.r.c-p.r.c);
  const X=x=>w/2+(x-cx)*s,Z=z=>h/2+(z-cz)*s,ask=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}};
  const full=()=>W.on&&box.classList.contains('full');

@@ -1,6 +1,6 @@
 // 地元のチェーン店とコンビニを、実際の店の色・看板の並び・のれん・ひさしに似せて作る。
 // 写真は見て形と色を参考にしただけで、絵も字もここで描いている
-import {catalog,brandIndex,paintBrand,trimBrand} from './chain-brands.js';
+import {catalog,brandIndex,paintBrand,trimBrand} from './chain-brands.js';import {paintShop,detailShop} from './meisho/chain-detail.js';import {mai,mise} from './mai.js';import reviewed from './verified.js';
 import * as T from 'three';import {cv,tex,mobile,akeru,chijime,karu} from './tex.js';
 const JF='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif',MF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif',RF='"Arial Black","Helvetica Neue",Arial,sans-serif';
 // 並び順が絵の場所になる。K=中の様子（store.js の種類番号） W=窓（L格子 G大きなガラス H腰窓） sg=看板の部品 [x,y,幅,高さ(px), 置く場所(-1左〜1右), 実物の高さm, 面の下からm, 前へ]
@@ -34,19 +34,22 @@ const unmarked=D.map(({K,W,bh,bench,ubar,lamp,eave,awn,post})=>({
  band:W==='L'?'#624434':'#73777a',cap:'#434a4c',
  eave:eave&&'#4d4d4b',awn:awn&&'#645952',post:post&&'#545151'
 }))
-const CW=1024,CH=768,CO=4,RO=Math.ceil(D.length/CO),AW=CW*CO,AH=CH*RO;
+const CW=1024,CH=768,CO=4;let AW=CW*CO,AH=CH,SL=[];
+// その町で使う店の絵だけを並べる。SL[種類]=絵の場所（無ければ-1）
+function slots(){const u=new Set(),add=(n,x=0,z=0)=>{const i=which(n,x,z);if(i>=0)u.add(i)};if(mai.home){for(let i=0;i<start+11;i++)u.add(i);for(const n of Object.values(reviewed.signs))if(typeof n==='string')add(n)}else if(mise.d)for(const L of Object.values(mise.d.sg))for(const s of L)add(s[0],s[1],s[2]);else D.forEach((_,i)=>u.add(i));let k=0;SL=D.map((_,i)=>u.has(i)?k++:-1);AH=CH*Math.max(1,Math.ceil(k/CO))}
+mise.has=i=>SL[i]>=0;
 // 店の名前と場所から種類を決める。外観が確かめられた支店だけ分け、ほかは代表の形にする
 export function which(n,x,z,HH){
  if(/^マクドナルド/.test(n)&&
-    (Math.hypot(x-1786,z+1037)<3||Math.hypot(x-2278,z+2670)<3))return burgerShop;
+    (!mai.home||Math.hypot(x-1786,z+1037)<3||Math.hypot(x-2278,z+2670)<3))return burgerShop;
  if(/^秋吉/.test(n))return Math.hypot(x+55,z+111)<60?0:1;if(/^(8|８)番ら/.test(n)||/^(8|８)番ラーメン/.test(n))return 2;if(/^ヨーロッパ軒/.test(n))return 3;if(/^オレボ/.test(n))return 4;if(/^海鮮アトム/.test(n))return 5;if(/^ゲンキー/.test(n))return 6;
  if(/^ハニー/.test(n))return/食彩館/.test(n)?7:/新鮮館/.test(n)?8:9;if(/^クスリのアオキ/.test(n))return 10;if(/^(越前)?つるき/.test(n))return 11;if(/^テキサスハンズ/.test(n))return z<-900?12:13;if(/^ファミリーマート/.test(n))return 14;if(/^ローソン/.test(n))return 15;if(/^セブン.?イレブン/.test(n))return 16;const j=brandIndex(n);return j<0?-1:start+j}
 // 建物全体の壁の色（低い独立した店だけ。総本店は建物ごと茶色いタイル）
 export function chainWall(sg,q,ht){for(const s of sg)if(Math.abs(s[1]-q[0])<.4&&Math.abs(s[2]-q[1])<.4){const i=which(s[0],s[1],s[2],s[6]);if(i<0)continue;const d=D[i];if(ht<10||d.low&&/総本店/.test(s[0])){const n=parseInt(d.wall.slice(1),16);return[ht>6.5&&d.low?d.low:'wall',[n>>16,n>>8&255,n&255],lowH(d,ht)]}}return null}
 // 地図に高さが無い店は8mと仮定されているので、実際の平屋の店の高さに直す
 const lowH=(d,h)=>h>10?h:Math.min(h,d.K===13?5.6:d.K===9?4.2:4.6);
-export function chains({S,EM,wx,lin,H,obox,gbf,api}){
- const q=mobile?.5:.8,c=cv(AW*q,AH*q),g=c.getContext('2d');g.scale(q,q);api.use(g);const{R,C,pane,mixc}=api;let s0=77;const r=()=>(s0=s0*16807%2147483647)/2147483647;
+export function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
+ const q=mobile?(AH>CH*5?.38:.5):.8,c=cv(AW*q,AH*q),g=c.getContext('2d');g.scale(q,q);api.use(g);const{R,C,pane,mixc}=api;let s0=77;const r=()=>(s0=s0*16807%2147483647)/2147483647;
  const tx=(t,x,y,z,f,k,o={})=>{g.save();g.translate(x,y);if(o.sk)g.transform(1,0,o.sk,1,0,0);if(o.ro)g.rotate(o.ro);g.font=`${o.w||900} ${z}px ${f}`;g.textAlign=o.al||'center';g.textBaseline='middle';g.lineJoin='round';const m=g.measureText(t).width;if(o.max)g.scale(o.fit?o.max/m:Math.min(1,o.max/m),1);if(o.st){g.strokeStyle=o.st;g.lineWidth=o.lw||10;g.strokeText(t,0,0)}if(o.bold){g.strokeStyle=k;g.lineWidth=o.bold;g.strokeText(t,0,0)}g.fillStyle=k;g.fillText(t,0,0);g.restore()};
  const vt=(t,x,y,h,z,f,k,o)=>{const n=[...t];n.forEach((s,i)=>tx(s,x,y+(i+.5)*h/n.length,Math.min(z,h/n.length*.98),f,k,o))};
  const rect=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x,y,w,h)},round=(x,y,w,h,d,k)=>{g.fillStyle=k;g.beginPath();g.roundRect(x,y,w,h,d);g.fill()},disc=(x,y,d,k)=>{g.fillStyle=k;g.beginPath();g.arc(x,y,d,0,7);g.fill()};
@@ -81,7 +84,7 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){
  catalog.forEach((d,j)=>sign[start+j]=()=>paintBrand(d,{rect,tx,disc,JF,MF}))
  const nor={0:['#c9201c','#fff','やきとりの名門　秋吉'],1:['#c9201c','#fff','やきとりの名門　秋吉'],3:['#f3efe4','#1f1a18','ヨーロッパ軒　西洋御料理'],5:['#1b3566','#fff','海鮮アトム'],11:['#f3efe4','#22304e','越前そば　つるき']};
  const flg={0:['#c8221c','#ffe95a','お持ち帰り'],1:['#c8221c','#ffe95a','お持ち帰り'],2:['#f7f4ea','#1d6a3c','野菜らーめん'],3:['#7c1c2e','#fff','ソースカツ丼'],4:['#f6cf28','#2a1a1a','できたて惣菜'],5:['#1c5fae','#fff','地魚入荷'],11:['#f3efe4','#8c1d1d','越前おろしそば'],12:['#1d5a42','#fff','ピザ焼きたて'],13:['#d8361f','#fff','ピザ焼きたて']};
- D.forEach((d,i)=>{const ox=i%CO*CW,oy=(i/CO|0)*CH;g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,CW,CH);g.clip();sign[i]();
+ D.forEach((d,i)=>{const sl=SL[i];if(sl<0)return;const ox=sl%CO*CW,oy=(sl/CO|0)*CH;g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,CW,CH);g.clip();sign[i]();
   // 窓と入口（幅3m×高さ2.6mずつ）
   if(d.brick)brick(0,256,1024,256,d.wall);else rect(0,256,1024,256,d.wall);g.save();g.translate(0,256);g.scale(512/3,256/2.6);
   for(const o of[0,3]){if(!d.brick||d.W==='G')R(o,0,3,d.W==='G'?.3:d.W==='H'?.8:.72,d.base);R(o,0,3,.09,'#6b6864');if(d.wood)for(const x of[o,o+1.44,o+2.88])R(x,0,.12,2.6,d.fr);if(d.wood)R(o,2.42,3,.14,d.fr)}
@@ -93,10 +96,10 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){
   if(nor[i]){const[b,f,t]=nor[i];rect(0,512,512,116,b);for(let k=1;k<6;k++)rect(k*85,536,3,92,'#0005');rect(0,512,512,7,'#a98350');tx(t,256,574,70,MF,f,{bold:3,max:480})}
   if(flg[i]){const[b,f,t]=flg[i];rect(720,512,92,256,b);rect(724,516,84,6,f);vt(t,766,530,228,64,JF,f)}
   if(d.tx){if(d.brick)brick(0,640,512,128,d.band);else stone(0,640,512,128,d.band)}
-  g.restore()});
+  paintShop(g,d);g.restore()});
  api.use(null);const map=akeru(tex(chijime(c,karu?.6:.8),true,false)),m=EM.chain=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffeedd,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide}),.35,.2);S.night.push(m);
  const W1=[1,1,1],key=(k,x,z)=>gbf(k+'|d|'+Math.floor(x/100)+'|'+Math.floor(z/100),x,z),hx=k=>{const n=parseInt(k.slice(1),16);return lin(n>>16,n>>8&255,n&255)};
- return function build(I,{name,x,z,nx,nz,sw,o,fl,HH,free}){const d=name?D[I]:unmarked[I],U=nz,V=-nx,ox=I%CO*CW,oy=(I/CO|0)*CH,big=d.K===13,w=Math.min(sw-.12,big?44:d.K===9?18:15),P=(a,e)=>[x+U*(o+a)+nx*e,z+V*(o+a)+nz*e];
+ return function build(I,{name,x,z,nx,nz,sw,o,fl,HH,free}){const d=name?D[I]:unmarked[I],U=nz,V=-nx,sl=Math.max(0,SL[I]),ox=sl%CO*CW,oy=(sl/CO|0)*CH,big=d.K===13,w=Math.min(sw-.12,big?44:d.K===9?18:15),P=(a,e)=>[x+U*(o+a)+nx*e,z+V*(o+a)+nz*e];
   let y=1e9;for(const a of[-w/2,0,w/2])y=Math.min(y,H(...P(a,.4)));
   const box=(k,a,e,ww,dd,A,B,col,bt=0)=>{const[X,Z]=P(a,e);obox(key(k,X,Z),X,Z,U,V,ww,dd,y+A,y+B,typeof col==='string'?hx(col):col,bt)};
   const face=(a,b,A,B,e,px,py,pw,ph,e2=e)=>{const G=key('chain',...P((a+b)/2,e)),v=(t,h,X,Y,E)=>{const[i,k]=P(t,E);return G.v(i,y+h,k,nx,0,nz,(ox+X)/AW,1-(oy+Y)/AH,W1)};G.q(v(a,A,px+1.5,py+ph-1.5,e),v(b,A,px+pw-1.5,py+ph-1.5,e),v(b,B,px+pw-1.5,py+1.5,e2),v(a,B,px+1.5,py+1.5,e2))};
@@ -110,9 +113,10 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){
   if(d.cap)box('plain',0,df/2,w+.24,df+.14,b0+bh,b0+bh+.12,d.cap);if(d.line)box('plain',0,df/2+.03,w+.16,df+.1,b0-.02,b0+.24,d.line,1);for(const[A,B,k1]of d.bars||[])box('plain',0,df/2+.012,w+.14,df+.02,b0+bh*A,b0+bh*B,k1);
   for(const[sx,sy,pw,ph,at,hm,up,out]of d.sg){let hh=Math.min(hm*(w>24?1.2:1),bh-Math.max(0,up)*.5+(up<0?.6:0)),ww=hh*pw/ph;const mx=w*(d.sg.length>1?(at===d.sg[0][4]?.44:.5):.92);if(ww>mx){hh*=mx/ww;ww=mx}let a=Math.max(-w/2+ww/2+.05,Math.min(w/2-ww/2-.05,at*w/2)),c0=b0+(up<0?bh/2:Math.min(bh-hh/2-.03,Math.max(hh/2+.03,up*bh/d.bh+hh/2)));
    if(up<0&&I===0)box('trim',a,df+out/2,ww*.6,out,c0-.2,c0+.2,'#8d1713');if(I===10&&hh>bh)box('plain',0,df/2,ww*.98,df,b0+bh,c0+hh*.27,'#cf2430');face(a-ww/2,a+ww/2,c0-hh/2,c0+hh/2,df+out+.02,sx,I===3&&/総本店/.test(name)?126:sy,pw,ph);if((d.W!=='L'||I===1)&&w>5&&bh>.9)for(const t of ww>3?[-.33,.33]:[0]){box('trim',a+ww*t,df+.32,.04,.6,b0+bh+.1,b0+bh+.14,'#3a3d40');box('trim',a+ww*t,df+.62,.2,.14,b0+bh+.02,b0+bh+.13,'#dcdcd6')}}
+  if(name)detailShop(d,{box,face,P,free,w,top,da,mw,n,dr,bh});
   if(name&&I>=start&&w>1.6)trimBrand(d,box,w,top,da,mw,n,bh)
   if(name&&I===burgerShop){
-   const mall=x>2100;
+   const mall=mai.home&&x>2100;
    const shade=mall?w+.16:Math.min(mw+1,w);
    if(mall){
     box('trim',0,.82,w+.24,1.67,top-.18,top-.02,'#514943',1);

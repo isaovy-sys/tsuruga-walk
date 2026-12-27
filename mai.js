@@ -13,4 +13,14 @@ export async function open(){if(MACHI)return;try{const r=await fetch('ken/mai.js
 export function next(x,z,edge=780,ready){const d=(a,b)=>Math.min(a+2200,4200-a,b+5200,1600-b),now=d(x,z);if(now>edge)return null;const[i,j]=mai.id.split('_').map(Number);let b=null,m=now+300;for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const id=(i+p)+'_'+(j+q);if(!p&&!q||!mai.list.has(id))continue;const a=x-p*SX,c=z-q*SZ,e=d(a,c);const u=ready?.(id)?600:0;if(e>now+300&&e+u>m){m=e+u;b=[id,a,c]}}return b}
 // 福井の外の区画：確かめていない個人の店の名前は出さず、チェーン店と公共の建物だけ名前を出す
 const CHAIN=/セブン.?イレブン|ファミリーマート|ローソン|ミニストップ|マクドナルド|モスバーガー|ケンタッキー|ガスト|サイゼリヤ|ココス|すき家|吉野家|松屋|なか卯|ジョイフル|くら寿司|スシロー|はま寿司|かっぱ寿司|アトム|CoCo壱|餃子の王将|来来亭|8番らーめん|スターバックス|コメダ|秋吉|ゲンキー|クスリのアオキ|ウエルシア|ツルハ|スギ薬局|V・?drug|ハニー|バロー|平和堂|アピタ|イオン|ヤマダ|ケーズ|コメリ|カーマ|DCM|ムサシ|ニトリ|しまむら|西松屋|ユニクロ|ダイソー|セリア|ENEOS|出光|apollostation|道の駅|銀行|信用金庫|郵便局|JA/
-export function chunk(c,shape){for(const s of c.sg){if(s[8]===2||CHAIN.test(s[0]))continue;s.shape=shape?.(s[0],s[1],s[2],s[6]);s[0]=''}c.ps=c.ps.filter(p=>CHAIN.test(p[4]));return c}
+const KOKYO=/学校|大学|高専|幼稚園|保育|こども園|市役所|町役場|支所|図書館|公民館|警察|交番|駐在所|消防|市立|町立|県立|国立|体育館|美術館|博物館|資料館|税務署|裁判所|駅$/,SHU=/ENEOS|エネオス|ESSO|出光|IDEMITSU|apollostation|昭和シェル|コスモ石油|COSMO|JOMO|キグナス|カナショク/i
+// その枚のチェーン店・店構え・ガソリンスタンドの一覧（tools/ken/mise.mjs）。福井駅の一枚は stores.json と tenants.js を使う
+export const mise={d:null,has:()=>true};export async function miseLoad(){mise.d=null;if(mai.home)return;try{const r=await fetch(mai.base+'mise.json');if(r.ok)mise.d=await r.json()}catch{}}
+const inP=(p,x,z)=>{let k=false;const n=p.length/2;for(let i=0,j=n-1;i<n;j=i++){const a=p[i*2]/10,b=p[i*2+1]/10,c=p[j*2]/10,d=p[j*2+1]/10;if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)k=!k}return k}
+export function chunk(c,shape,i){const M=mise.d;
+ if(M){c.sg=c.sg.filter(s=>!SHU.test(s[0])&&!(shape(s[0],s[1],s[2],s[6])>=0&&mise.has(shape(s[0],s[1],s[2],s[6]))));c.ps=c.ps.filter(p=>!SHU.test(p[4]))}
+ for(const s of c.sg){if(CHAIN.test(s[0])||KOKYO.test(s[0]))continue;if(!M)s.shape=shape?.(s[0],s[1],s[2],s[6]);s[0]=''}c.ps=c.ps.filter(p=>CHAIN.test(p[4]));
+ if(M){for(const s of M.sg[i]||[])c.sg.push([...s]);const x0=-2200+(i/17|0)*400,z0=-5200+i%17*400,nw=(M.b[i]||[]).map(b=>b[0]);for(const b of M.b[i]||[])c.b.push([...b]);
+  // 足した建物とスタンドの屋根の下にある木・車・駐車線・自販機はどける
+  for(const f of M.fu)if(f[5]&&f[1]>x0-20&&f[1]<x0+420&&f[2]>z0-20&&f[2]<z0+420)nw.push(f[5]);if(nw.length)for(const k of['tr','park','slots','vend'])if(c[k])c[k]=c[k].filter(t=>!nw.some(p=>[[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]].some(([a,b])=>inP(p,t[0]+a,t[1]+b))))}
+ return c}
