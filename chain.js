@@ -1,7 +1,7 @@
 // 地元のチェーン店とコンビニを、実際の店の色・看板の並び・のれん・ひさしに似せて作る。
 // 写真は見て形と色を参考にしただけで、絵も字もここで描いている
 import {catalog,brandIndex,paintBrand,trimBrand} from './chain-brands.js';
-import * as T from 'three';import {cv,tex,mobile} from './tex.js';
+import * as T from 'three';import {cv,tex,mobile,akeru,chijime,karu} from './tex.js';
 const JF='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif',MF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif',RF='"Arial Black","Helvetica Neue",Arial,sans-serif';
 // 並び順が絵の場所になる。K=中の様子（store.js の種類番号） W=窓（L格子 G大きなガラス H腰窓） sg=看板の部品 [x,y,幅,高さ(px), 置く場所(-1左〜1右), 実物の高さm, 面の下からm, 前へ]
 const D=[
@@ -94,7 +94,7 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){
   if(flg[i]){const[b,f,t]=flg[i];rect(720,512,92,256,b);rect(724,516,84,6,f);vt(t,766,530,228,64,JF,f)}
   if(d.tx){if(d.brick)brick(0,640,512,128,d.band);else stone(0,640,512,128,d.band)}
   g.restore()});
- api.use(null);const map=tex(c,true,false),m=EM.chain=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffeedd,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide}),.35,.2);S.night.push(m);
+ api.use(null);const map=akeru(tex(chijime(c,karu?.6:.8),true,false)),m=EM.chain=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffeedd,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide}),.35,.2);S.night.push(m);
  const W1=[1,1,1],key=(k,x,z)=>gbf(k+'|d|'+Math.floor(x/100)+'|'+Math.floor(z/100),x,z),hx=k=>{const n=parseInt(k.slice(1),16);return lin(n>>16,n>>8&255,n&255)};
  return function build(I,{name,x,z,nx,nz,sw,o,fl,HH,free}){const d=name?D[I]:unmarked[I],U=nz,V=-nx,ox=I%CO*CW,oy=(I/CO|0)*CH,big=d.K===13,w=Math.min(sw-.12,big?44:d.K===9?18:15),P=(a,e)=>[x+U*(o+a)+nx*e,z+V*(o+a)+nz*e];
   let y=1e9;for(const a of[-w/2,0,w/2])y=Math.min(y,H(...P(a,.4)));

@@ -6,9 +6,10 @@ export function tonari({mai,ura,on,q,state,pct}){
  let st={};const[i,j]=mai.id.split('_').map(Number)
  const side=N.map(([n,p,k])=>({n,p,k,id:(i+p)+'_'+(j+k)})).filter(s=>mai.list.has(s.id))
  const mark=document.createElement('div');mark.id='tonari';mark.className='hud';mark.setAttribute('aria-hidden','true')
- for(const s of side){s.e=document.createElement('i');s.e.className='t'+N.findIndex(q=>q[0]===s.n);mark.append(s.e)}
+ const done=document.createElement('b');done.textContent='読み込み済み';done.hidden=true;mark.append(done)
  document.getElementById('map').after(mark)
- const paint=()=>{for(const s of side){const v=st[s.id];s.e.className=s.e.className.replace(/ ok| on/g,'')+(v>=100?' ok':v>=0?' on':'');s.e.style.setProperty('--p',Math.max(0,Math.min(100,v||0))+'%');s.e.textContent=v>=100?s.n+' 準備OK':v>=0?s.n+' '+Math.floor(v)+'%':s.n+' 待ち'}}
+ // 四方の町が全部そろった時だけ、ミニマップの右上に小さく出す（1つずつの進みぐあいは本人の希望で出さない）
+ const paint=()=>{done.hidden=!side.length||!side.every(s=>st[s.id]>=100)}
  // 表の間、1秒ごとに四方の近さと、着きそうな場所を伝える
  const tell=()=>{const f=state();if(!f)return
   const l=side.map(s=>{const d=s.p>0?4200-EDGE-f.x:s.p<0?f.x+2200-EDGE:s.k>0?1600-EDGE-f.z:f.z+5200-EDGE,v=f.vx*s.p+f.vz*s.k,t=cl(d/Math.max(12,v),0,60)

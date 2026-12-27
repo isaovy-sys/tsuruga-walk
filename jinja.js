@@ -1,6 +1,6 @@
 // 神社の社殿・鳥居・狛犬・灯籠。場所と向きは jinja-data.js（航空写真と建物の輪郭から）。
 // 杉杜白髭神社は写真を見て、唐破風と紫の幕を付けた。ほかの神社の細部は、よくある形で描いている
-import * as T from 'three';import {cv,tex} from './tex.js';import {JINJA} from './jinja-data.js';import {mai} from './mai.js'
+import * as T from 'three';import {cv,tex,akeru,chijime} from './tex.js';import {JINJA} from './jinja-data.js';import {mai} from './mai.js'
 let LS=JINJA,NM=[];const pick=l=>{LS=l;NM=[];for(const j of l)if(j[0]&&NM.length<42&&!NM.some(q=>q===j[0]))NM.push(j[0])};pick(JINJA)
 const N=2048,MF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif'
 const R={maku:[0,700,1024,250],koshi:[0,960,256,384],shoji:[260,960,256,384],aka:[520,960,512,384],hako:[1040,960,300,200],white:[1040,1180,60,60],rope:[1120,1180,200,60]}
@@ -16,7 +16,7 @@ function paint(){const c=cv(N,N),g=c.getContext('2d'),B=(r,f)=>{g.fillStyle=f;g.
  {const[x,y,w,h]=R.rope;B(R.rope,'#d9c078');g.strokeStyle='#a58a45';g.lineWidth=7;for(let i=-1;i<12;i++){g.beginPath();g.moveTo(x+i*20,y+h);g.lineTo(x+i*20+34,y);g.stroke()}}
  return c}
 export function jinja(S,EM,D){if(!mai.home)pick(D?.jn||[]);let made=false;const near=(p)=>{let x=0,z=0;for(const q of p){x+=q[0]/p.length;z+=q[1]/p.length}return LS.findIndex(j=>Math.abs(j[10][0]-x)<.7&&Math.abs(j[10][1]-z)<.7)}
- return{torii(k,x,z,a,tw){build(k,['⛩',x,z,a,0,0,tw,0,0,0],[])},draw(k,p,cx,cz){const i=near(p);if(i<0)return false;if(!made){made=true;const t=tex(paint(),true,false);t.anisotropy=8;EM.jin=new T.MeshStandardMaterial({map:t,vertexColors:true,roughness:.72,side:T.DoubleSide})}build(k,LS[i],p);return true}}
+ return{torii(k,x,z,a,tw){build(k,['⛩',x,z,a,0,0,tw,0,0,0],[])},draw(k,p,cx,cz){const i=near(p);if(i<0)return false;if(!made){made=true;const t=akeru(tex(chijime(paint()),true,false));t.anisotropy=8;EM.jin=new T.MeshStandardMaterial({map:t,vertexColors:true,roughness:.72,side:T.DoubleSide})}build(k,LS[i],p);return true}}
  function build(k,[name,x0,z0,a,w,d,rear,porch,len,green,,noT],poly){
   const{lin,gbf,obox,quad,blk,H}=k,c=Math.cos(a),s=Math.sin(a),pt=(u,v)=>[x0+u*c-v*s,z0+u*s+v*c],y=Math.max(H(x0,z0),...poly.map(q=>H(q[0],q[1])))
   if(d<w*.42){const e=Math.min(Math.max(0,porch-1.6),w*.55-d);if(e>0){porch-=e;const[X,Z]=pt(0,e/2);return build(k,[name,X,Z,a,w,d+e,rear,porch,len,green,0,noT],poly)}}

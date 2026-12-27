@@ -1,3 +1,4 @@
+import {mobile,akeru,chijime} from '../tex.js'
 // 専用の建物（www/tate）で使う共通の部品。絵は1枚にまとめ、壁・窓・屋根を面で足していく
 // 位置は「正面の左はし」を(0,0)、u＝正面の右へ、v＝奥へ、y＝上（m）
 export function kit(T,H,{W=2048,h=1024,color={}}={}){
@@ -29,7 +30,7 @@ export function kit(T,H,{W=2048,h=1024,color={}}={}){
   // 丸い柱・丸屋根（向きは外側へ）
   const round=(cu,cv,prof,n,k)=>{for(let j=1;j<prof.length;j++)for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,[r0,y0]=prof[j-1],[r1,y1]=prof[j],m=(a+b)/2,l=Math.hypot(y1-y0,r0-r1)||1,N=[Math.cos(m)*(y1-y0)/l,(r0-r1)/l,Math.sin(m)*(y1-y0)/l];quad([[cu+Math.cos(b)*r0,y0,cv+Math.sin(b)*r0],[cu+Math.cos(a)*r0,y0,cv+Math.sin(a)*r0],[cu+Math.cos(a)*r1,y1,cv+Math.sin(a)*r1],[cu+Math.cos(b)*r1,y1,cv+Math.sin(b)*r1]],N,k)}}
   return{P,quad,box,block,tri,hip,gable,round,y}}
- function done(G,{glass=.16,wall=.8}={}){const mk=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t},map=mk(cv),em=mk(cn);for(const[o,r]of[[A,wall],[B,glass]]){if(!o.p.length)continue;const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(o.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(o.u,2));q.setIndex(o.i);const m=new T.MeshStandardMaterial({map,emissiveMap:em,emissive:0xffffff,emissiveIntensity:0,roughness:r,side:T.DoubleSide,envMapIntensity:r<.3?1.1:.7});m.name='akari';G.add(new T.Mesh(q,m))}return G}
+ function done(G,{glass=.16,wall=.8}={}){const mk=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=mobile?4:8;return akeru(t)},map=mk(chijime(cv)),em=mk(chijime(cn));for(const[o,r]of[[A,wall],[B,glass]]){if(!o.p.length)continue;const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(o.p,3));q.setAttribute('normal',new T.Float32BufferAttribute(o.n,3));q.setAttribute('uv',new T.Float32BufferAttribute(o.u,2));q.setIndex(o.i);const m=new T.MeshStandardMaterial({map,emissiveMap:em,emissive:0xffffff,emissiveIntensity:0,roughness:r,side:T.DoubleSide,envMapIntensity:r<.3?1.1:.7});m.name='akari';G.add(new T.Mesh(q,m))}return G}
  // 輪かくの角でいちばん高い地面
  const base=p=>Math.max(...p.map(q=>H(q[0],q[1])))
  return{g,e,R,K,word,win,tile,frame,done,base,rnd}}

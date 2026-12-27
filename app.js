@@ -7,6 +7,12 @@ if(!alone&&(ios||android)){
 addEventListener('beforeinstallprompt',e=>{if(alone||!$('#load'))return;e.preventDefault();const b=document.createElement('button');b.textContent='ホーム画面に入れる';
  b.style.cssText='justify-self:center;min-height:48px;padding:0 22px;border-radius:10px;background:#0f7a4d;border:2px solid #fff;font-weight:700';line.replaceChildren(b);if(!line.isConnected)$('#load').append(line);
  b.onclick=async()=>{b.disabled=true;await e.prompt();await e.userChoice.catch(()=>{});line.remove()}});
+// 重くて途中で落とされた時：どこまで進んだかを残しておき、次に開いた時に知らせて、軽くして開く（1つの町だけの版）
+if(window.fukuiMachi){const K='tsuruga-boot-230389',L='tsuruga-karu-230389',get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+ const was=get(K);let lv=+get(L)||0;if(was){lv=Math.min(2,lv+1);set(L,lv);const p=document.createElement('p');p.id='karuMsg';p.style.cssText='margin:0;font-size:14px;font-weight:700;color:#ffd84a;line-height:1.6';p.textContent='前は「'+was+'」で止まったので、軽くして開きます（軽さ'+lv+'）';$('#load').append(p)}
+ window.fukuiKaru=lv;let now='開きはじめ';const put=()=>set(K,document.hidden?null:now),t0=Date.now(),step=$('#load');put();
+ new MutationObserver(()=>{const t=$('#stp')?.textContent;if($('#load')&&t&&t!==now&&!/準備ができました/.test(t)){now=t;put()}else if(!$('#load')&&!/遊/.test(now)){now='遊んでいる時';put()}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+ addEventListener('visibilitychange',put);addEventListener('pagehide',()=>set(K,null));$('#go')?.addEventListener('click',()=>setInterval(()=>{const m=Math.floor((Date.now()-t0)/60000);now='遊んでいる時（'+m+'分）';put()},20000))}
 const note=document.createElement('p'),check=document.createElement('button'),row=document.createElement('div');
 check.id="updateCheck";row.className='opt';row.style.alignItems='center';check.textContent='更新を確認';row.append(check,note);$('#menu header').after(row);
 const say=t=>{note.textContent=t};note.setAttribute('role','status');check.disabled=true;

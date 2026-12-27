@@ -1,7 +1,7 @@
 // 地図にある飲食店や商店を、種類ごとの店構えにする。一覧は stores.json（tools/stores.mjs で作る）。
 // 絵は1枚にまとめ、壁の前に薄い店先・ひさし・店名の板・のれん・ちょうちん・置き看板を足す
 import {mai} from './mai.js';
-import * as T from 'three';import {cv,tex,mobile} from './tex.js';import {chains,chainWall,which} from './chain.js';import {ADD,LAB} from './shop-data.js';
+import * as T from 'three';import {cv,tex,mobile,akeru} from './tex.js';import {chains,chainWall,which} from './chain.js';import {ADD,LAB} from './shop-data.js';
 // 種類ごとの [壁, 腰壁, 枠, 奥の明かり, 窓の形, 戸の形, 店名の板の色と字の色（複数から選ぶ）, ひさし, のれん, ちょうちん, 置き看板]
 // 窓 L格子 G大きなガラス S小窓 F品物の棚 Tシャッター　戸 L格子戸 G自動ドア W木の扉　ひさし w木 c布 m板
 export const KIND=[
@@ -66,7 +66,7 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
  VT.forEach(([b,f,a,t],i)=>{g.save();g.translate(i*128,2304);g.fillStyle='#22211f';g.fillRect(0,0,128,256);g.fillStyle=b;g.fillRect(7,7,114,242);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';const n=[...a];n.forEach((s,j)=>{g.font=`900 ${Math.min(62,176/n.length)}px ${JF}`;g.fillText(s,64,18+(j+.5)*180/n.length,100)});g.font=`700 19px ${JF}`;g.fillText(t,64,224,104);g.restore()});
  for(const[i,b,f,t]of[[11,'#cf2a1c','#fff4d8','酒'],[12,'#f6ecd2','#26201a','そば'],[13,'#d83a20','#fff4d8','味']]){g.save();g.translate(i*128,2304);const l=g.createLinearGradient(0,0,0,256);l.addColorStop(0,mixc(b,.7));l.addColorStop(.5,mixc(b,1.12));l.addColorStop(1,mixc(b,.7));g.fillStyle=l;g.fillRect(0,0,128,256);g.fillStyle='#0002';for(let y=26;y<236;y+=15)g.fillRect(0,y,128,3);g.fillStyle='#19130f';g.fillRect(0,0,128,22);g.fillRect(0,234,128,22);g.fillStyle=f;g.textAlign='center';g.textBaseline='middle';const n=[...t];n.forEach((s,j)=>{g.font=`900 ${n.length>1?72:92}px ${MF}`;g.fillText(s,64,128+(j-(n.length-1)/2)*80)});g.restore()}
  {g.save();g.translate(10*128,2304);g.beginPath();g.rect(0,0,128,256);g.clip();g.fillStyle='#f6f6f4';g.fillRect(0,0,128,256);for(let k=-2;k<9;k++)for(const[o,b]of[[0,'#c8242c'],[32,'#2450a0']]){g.fillStyle=b;g.beginPath();const y=k*64+o;g.moveTo(0,y);g.lineTo(128,y-70);g.lineTo(128,y-54);g.lineTo(0,y+16);g.fill()}g.restore()}
- const map=tex(c,true,false),m=EM.store=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe6c4,emissiveIntensity:0,roughness:.5,side:T.DoubleSide}),.35,.2);S.night.push(m);
+ const map=akeru(tex(c,true,false)),m=EM.store=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe6c4,emissiveIntensity:0,roughness:.5,side:T.DoubleSide}),.35,.2);S.night.push(m);
  const CB=chains({S,EM,wx,lin,H,obox,gbf,api:{R,C,pane,mixc,use:v=>{g=v||g0}}});S.chainWall=chainWall;
  // 同じ店が地図に2つ重なって入っている時は、1軒として壁いっぱいに作る
  S.chainOne=sl=>{const M=new Map();for(let i=0;i<sl.length;i++){const s=sl[i],I=s.shape??which(s[0],s[1],s[2]);if(I<0)continue;const k=I+','+s[1]+','+s[2],a=M.get(k);if(a){a.solo=(by.get(s[1]+','+s[2])?.size||0)<=2;sl.splice(i--,1)}else M.set(k,s)}};

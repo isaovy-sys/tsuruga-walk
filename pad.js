@@ -10,6 +10,11 @@ export function controller({prefs,state,act}){
  const find=()=>{try{const l=[...(navigator.getGamepads?.()||[])].filter(g=>g&&g.connected&&g.buttons.length>7);return l.find(g=>g.buttons.some(b=>b.pressed))||l.find(g=>g.index===out.id)||l[0]}catch{return null}};
  const mode=v=>{if(out.on===v)return;out.on=v;body.classList.toggle('pad',v);shown='';if(!v){hint.hidden=true;Object.assign(out,{mx:0,my:0,gas:0,brk:0,hb:0,run:false});if(box?.contains(document.activeElement))document.activeElement.blur()}};
  addEventListener('pointerdown',()=>mode(false),true);addEventListener('gamepaddisconnected',()=>{if(out.on&&!find()){mode(false);act.lost()}});
+ // 画面が入力の焦点を失っていると :focus の印が出ない。同じ見た目を .sel でも出し、窓の焦点も戻す
+ let mk=null,ruled=false;const rules=()=>{ruled=true;for(const s of document.styleSheets){let l;try{l=[...s.cssRules]}catch{continue}const go=(p,l)=>l.forEach((r,i)=>{if(r.cssRules?.length&&!r.selectorText)return go(r,[...r.cssRules]);const t=r.selectorText;if(t&&/:focus(-visible)?(?![-\w])/.test(t))r.selectorText=t+','+t.split(',').filter(q=>q.includes(':focus')).map(q=>q.replace(/:focus(-visible)?(?![-\w])/g,'.sel')).join(',')});go(s,l)}};
+ const mark=()=>{const a=box&&document.activeElement,e=a&&a!==body&&box.contains(a)?a:null;if(e===mk)return;mk?.classList.remove('sel');mk=e;if(e){if(!ruled)rules();e.classList.add('sel')}};let foT=0;const back=now=>{if(!document.hasFocus()&&now-foT>700){foT=now;window.fukuiPC?.focus?.()}};
+ // マウスの矢印：コントローラーの間は消す。マウスを動かした時だけ、少しの間出す
+ const st=document.createElement('style');st.textContent='body.nocur,body.nocur *{cursor:none!important}';document.head.append(st);let mv=0;addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>2){mv=performance.now()+2500;body.classList.remove('nocur')}},true);if(window.fukuiPC)setInterval(()=>{const play=state()==='play'&&!$('settings').open&&!act.pause?.on&&!$('menu').classList.contains('on');body.classList.toggle('nocur',(out.on||play)&&performance.now()>mv)},300);
  const read=g=>{const b=g.buttons.map(q=>q.value>0?q.value:q.pressed?1:0),a=g.axes;let ry=a[3]||0,rx=a[2]||0;
   // 決まった並びで届かない機種：十字が10番目の軸、右スティックの上下が6番目の軸のことが多い
   if(g.mapping!=='standard'&&a.length>9){ry=a[5]||0;const h=a[9];if(h>=-1.01&&h<=1.01){const k=Math.round((h+1)*3.5);b[12]=k===7||k===0||k===1?1:0;b[15]=k>0&&k<4?1:0;b[13]=k>2&&k<6?1:0;b[14]=k>4&&k<8?1:0}}
@@ -28,7 +33,7 @@ export function controller({prefs,state,act}){
  const help=()=>{const e=$('padHelp');if(!e||e.dataset.k===kind)return;e.dataset.k=kind;const n=NM[kind],ok=kind==='nin'?1:0,no=1-ok;e.innerHTML='<b>コントローラー</b><br>歩き：左スティックで移動、いっぱいに倒すと走る（'+n[7]+'でも走る）、右スティックで見まわす、'+n[0]+'でジャンプ、'+n[1]+'で案内板を読む<br>車：'+n[7]+'でアクセル、'+n[6]+'でブレーキとバック（どちらも押し込みの深さで効きが変わる）、'+n[0]+'でサイドブレーキ、左スティックでハンドル、'+n[5]+'で視点の切り替え（歩きは三人称と一人称、車は外と運転席）<br>'+n[3]+'：車に乗る・降りる　'+n[2]+'：歩いている時にヘリコプターを呼ぶ<br>ヘリコプター：'+n[7]+'で上がる、'+n[6]+'で下りる、左スティックで進む・曲がる、'+n[0]+'を押している間は高速、'+n[3]+'で自動着陸して降りる<br>'+n[11]+'：前を向く　'+n[10]+'：ミニマップの大きさ（小・中・大）<br>十字：上は昼夜、左は天気、右は季節、下は操作の案内<br>'+n[9]+'：メニュー（マップ・行き先・セーブ・設定）　'+n[8]+'：設定<br>地図：右スティックでカーソル、左スティックで地図を動かす、'+n[7]+'と'+n[6]+'で拡大と縮小、'+n[ok]+'で選ぶと案内、もう一度押すと解除<br>画面の中：十字で選ぶ、'+n[ok]+'で決定、'+n[no]+'でもどる<br>つながらない時は、つないでからどれかのボタンを押してください。'};help();
  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000||.016);last=now;const g=document.hidden||act.asleep?.()?null:find();if(!g){if(out.on&&!document.hidden)mode(false);old=[];return}
   out.id=g.index;const v=read(g),dn=v.b.map(q=>q>.35),hit=i=>dn[i]&&!old[i],any=dn.some((q,i)=>q&&!old[i]),st=Math.hypot(v.lx,v.ly)>.25||Math.hypot(v.rx,v.ry)>.25;const k=/054c|sony|playstation|dualsense|dualshock|ps[345]/i.test(g.id)?'ps':/057e|nintendo|switch|joy-?con/i.test(g.id)?'nin':'xbox';if(k!==kind){kind=k;shown='';help()}
-  if(!out.on){if(!any&&!st){old=dn;return}mode(true)}
+  if(any)back(now);if(!out.on){if(!any&&!st){old=dn;return}mode(true)}
   if(out.wake){out.wake=false;old=dn;scene='play';arm=dn.map(()=>true)}
   const s=state(),set=$('settings'),menu=$('menu'),full=$('mapBox').classList.contains('full');box=set.open?set:act.pause?.on?$('pause'):s==='load'?$('load'):menu.classList.contains('on')?menu:null;
   const sc=box?box.id+(box===menu&&full?'-map':''):s;if(sc!==scene){scene=sc;spot=null;arm=dn.map(q=>!q);navT=.25;Object.assign(out,{mx:0,my:0,gas:0,brk:0,hb:0,run:false,fly:null});if(box===set)focus(set.querySelector('select'));if(scene==='menu-map')cur=[$('mapBox').clientWidth/2,$('mapBox').clientHeight/2]}dn.forEach((q,i)=>{if(!q)arm[i]=true});const val=i=>arm[i]&&v.b[i]>.06?v.b[i]:0;
@@ -62,7 +67,7 @@ export function controller({prefs,state,act}){
    if(hit(3))act.ride();if(!car&&!fly&&hit(2))act.soar?.();if(hit(5))act.view();if(hit(11))act.front();if(hit(10))act.mm();if(hit(9))act.pause.open();if(hit(8))act.settings();if(hit(12))act.time();if(hit(14))act.weather();if(hit(15))act.season();if(hit(13)){if(hint.hidden)shown='';else hintT=0}
    const id=fly?'fly':car?act.first()?'car-in':'car':act.eye()?'walk-in':'walk';if(shown!==id+kind)say(id,fly?[['左','進む・曲がる'],[7,'上がる'],[6,'下りる'],[0,'高速'],[5,'視点'],[3,'着陸・降りる'],[9,'メニュー・マップ']]:car?[[7,'アクセル'],[6,'ブレーキ'],[0,'サイドブレーキ'],[5,act.first()?'外から':'運転席'],[3,'降りる'],[9,'メニュー・マップ'],[10,'ミニマップ'],[8,'設定'],['十字','季節・天気・時間']]:[['左','歩く'],['右','見まわす'],['左いっぱい','走る'],[0,'ジャンプ'],[5,act.eye()?'三人称':'一人称'],[3,'車に乗る'],[2,'ヘリコプター'],[9,'メニュー・マップ'],[10,'ミニマップ'],[8,'設定'],['十字','季節・天気・時間']]);
    buzz-=dt}
-  old=dn}
+  mark();old=dn}
  requestAnimationFrame(tick);
  out.name=i=>NM[kind][i];out.hit=v=>{if(!out.on||buzz>0||v<1.5)return;buzz=.35;const k=cl(v/16,.15,1);try{find()?.vibrationActuator?.playEffect?.('dual-rumble',{duration:90+k*160,strongMagnitude:k,weakMagnitude:k*.6})?.catch?.(()=>{})}catch{}};
  return out}

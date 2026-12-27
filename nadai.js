@@ -34,10 +34,12 @@ export const which=()=>{try{return localStorage.getItem('fukui-katachi')||'x'}ca
 // 境内まるごとの形（www/meisho/keidai、一覧は node tools/keidai-list.mjs）。中に入っている名所は、単独の形を出さない
 const IN={kehi:['氣比神宮 大鳥居'],eiheiji:['永平寺 山門','永平寺 法堂','永平寺 唐門'],enuma:['長流亭'],kannon:['加賀大観音']},KD=[];
 // 専用の外観を作った店や建物（www/tate）。枚の番号 → ファイル
-const TATE={'0_0':['hotel'],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','tsuruga-eki','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
+const TATE={'0_0':['hotel','../meisho/fukui-kencho'],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','../meisho/tsuruga-station','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
 const SUGI=2,within=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!==p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
-const GOT={};export async function meishoLoad(D){if(!mai.home)try{const l=(await(await fetch('meisho/keidai/ichiran.json')).json())[mai.id]||[];for(const f of l)try{const m=await import('./meisho/keidai/'+f+'.js');KD.push({f,i:m.info,make:m.keidai,x:m.info.原点[0],z:m.info.原点[1]})}catch(e){console.warn('境内の読みこみ '+f+' '+e.message)}}catch{}
- for(const f of TATE[mai.id]||[])try{const m=await import('./tate/'+f+'.js');KD.push({f,i:m.info,make:m.keidai,x:m.info.原点[0],z:m.info.原点[1]})}catch(e){console.warn('建物の読みこみ '+f+' '+e.message)}
+const GOT={};export async function meishoLoad(D){{// 枚は端が1600mずつ重なっていて、端に近づくととなりの枚へ移る。となりの枚で登録した建物も、この枚に入っていれば同じ場所に出す
+ let L0={};try{L0=await(await fetch('meisho/keidai/ichiran.json')).json()}catch{}const[i,j]=mai.id.split('_').map(Number),work=[];
+ for(let p=-1;p<2;p++)for(let q=-1;q<2;q++){const id=(i+p)+'_'+(j+q),own=!p&&!q;if(!own&&!mai.list.has(id))continue;for(const f of[...(L0[id]||[]).map(f=>'./meisho/keidai/'+f+'.js'),...(TATE[id]||[]).map(f=>'./tate/'+f+'.js')])work.push(import(f).then(m=>{const x=m.info.原点[0]+p*4800,z=m.info.原点[1]+q*5200;return own||x>-2200&&x<4200&&z>-5200&&z<1600?{f:f.replace(/^.*\/keidai\/|^\.\/tate\/|\.js$/g,''),i:m.info,make:m.keidai,x,z}:null},e=>{console.warn('建物の読みこみ '+f+' '+e.message)}))}
+ KD.push(...(await Promise.all(work)).filter(Boolean))}
  // 自動で置いた社殿のうち、作り直した建物と重なる物は外す
  if(D.jn)D.jn=D.jn.filter(j=>!KD.some(k=>k.i.消す.some(p=>Math.hypot(k.x+p[0]-j[1],k.z+p[1]-j[2])<14)));
  // 福井駅の一枚の名所は heritage.js などが建てるので、ここでは専用の外観の建物だけ
@@ -103,7 +105,7 @@ export function nadai({S,D,scene,H,kit,images,lin,EM,M,wx,inst}){
    const on=(x,z)=>k.all.has(Math.floor(x/2)+','+Math.floor(z/2)),car=(x,z)=>[0,2,-2].some(a=>[0,2,-2].some(b=>on(x+a,z+b)));C.tr=C.tr.filter(t=>far(t[0],t[1])||!on(t[0],t[1]));if(C.to)C.to=C.to.filter(t=>!k.i.消す.some(p=>Math.hypot(k.x+p[0]-t[0],k.z+p[1]-t[1])<k.near)&&!hit(t[0],t[1]));if(C.park)C.park=C.park.filter(t=>far(t[0],t[1])||!car(t[0],t[1]));if(k.i.札){const no=(x,z)=>k.i.札.some(p=>Math.hypot(k.x+p[0]-x,k.z+p[1]-z)<p[2]);if(C.sg)C.sg=C.sg.filter(t=>!no(t[1],t[2]));if(C.ps)C.ps=C.ps.filter(t=>!no(t[0],t[1]))};for(const[a,b,r]of k.i.よける||[])for(const q of['tr','park','slots'])if(C[q])C[q]=C[q].filter(t=>Math.hypot(k.x+a-t[0],k.z+b-t[1])>r)
    for(const[a,b,h]of k.i.木||[]){const x=k.x+a,z=k.z+b;if(x>=x0&&x<x0+400&&z>=z0&&z<z0+400)C.tr.push([x,z,h,h>=13?SUGI:0])}}},
   draw(k,p,cx,cz){for(const q of KD)if(Math.hypot(cx-q.x,cz-q.z)<q.r+60&&q.i.消す.some(e=>within(p,q.x+e[0],q.z+e[1]))){let a=0;p.forEach((s,i)=>{const e=p[(i+1)%p.length];a+=s[0]*e[1]-e[0]*s[1]});if(Math.abs(a)>160)p.forEach((s,i)=>kit.blk(s,p[(i+1)%p.length]));return true}
-   return list.some(o=>o.rb&&Math.hypot(cx-o.x,cz-o.z)<o.rb)},own:()=>false,extra(){},kei:(x,z,m=0)=>(KEI[mai.id]||[]).some(k=>Math.hypot(x-k[0],z-k[1])<k[2]+m),
+   return list.some(o=>o.rb&&Math.hypot(cx-o.x,cz-o.z)<o.rb)},own:()=>false,extra(){},kei:(x,z,m=0)=>{const[i,j]=mai.id.split('_').map(Number);for(const id in KEI){const[a,b]=id.split('_').map(Number);if(KEI[id].some(k=>Math.hypot(x-k[0]-(a-i)*4800,z-k[1]-(b-j)*5200)<k[2]+m))return true}return false},
   build(){for(const k of KD)try{const g=k.make(T,(x,z)=>H(k.x+x,k.z+z)),s=k.occ=new Set(),all=k.all=new Set(),v=new T.Vector3();g.position.x+=k.x;g.position.z+=k.z;for(const[a,b,c,d,w,y0,y1]of g.userData.ita||[])ita(k.x+a,k.z+b,k.x+c,k.z+d,w,y0,y1);g.updateMatrixWorld(true);let n=0;k.r=40
     g.traverse(m=>{if(!m.isMesh)return;m.receiveShadow=true;m.castShadow=m.material.name!=='hoso';if(!m.castShadow)return;if([].concat(m.material).some(q=>q.name==='akari'))m.onBeforeRender=()=>{m.material.emissiveIntensity=(S.WU?.night?.value||0)*1.6};const P=m.geometry.attributes.position;n+=P.count/3;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);k.r=Math.max(k.r,Math.hypot(v.x-k.x,v.z-k.z));all.add(Math.floor(v.x/2)+','+Math.floor(v.z/2));if(v.y>H(v.x,v.z)+.5)s.add(Math.floor(v.x/2)+','+Math.floor(v.z/2))}})
     k.near=45;{// 参道や石畳のような広い面は角の点しか無いので、面の中も埋める

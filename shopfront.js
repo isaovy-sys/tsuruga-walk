@@ -1,6 +1,6 @@
 // 片町の通りに面した建物に、格子戸、のれん、庇と小さな袖看板を付ける
 import * as T from 'three';
-import {cv,tex} from './tex.js';
+import {cv,tex,akeru,chijime} from './tex.js';
 export function shops(S,EM,gbf,obox,H,roadD){
  const c=cv(2048,1024),g=c.getContext('2d');
  const rect=(x,y,w,h,b)=>{g.fillStyle=b;g.fillRect(x,y,w,h)};
@@ -26,7 +26,7 @@ export function shops(S,EM,gbf,obox,H,roadD){
   for(const x of [58,198]){rect(x-2,92,4,37,'#171310');g.fillStyle='#ffe2a0';g.beginPath();g.arc(x,138,15,0,7);g.fill()}
   g.restore()
  });
- const map=tex(c,true,false),m=EM.shopfront=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe5c2,emissiveIntensity:0,roughness:.52,side:T.DoubleSide});
+ const map=akeru(tex(chijime(c),true,false)),m=EM.shopfront=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffe5c2,emissiveIntensity:0,roughness:.52,side:T.DoubleSide});
  S.night.push(m);
  return (p,ty,seed,skip)=>{
   for(let i=0;i<p.length;i++){

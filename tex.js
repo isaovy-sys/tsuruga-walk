@@ -7,6 +7,12 @@ const S=mobile?.5:1;let sd=11;export const rnd=()=>{sd=(sd*16807)%2147483647;ret
 const R=(a,b)=>a+rnd()*(b-a);
 export const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 export function tex(c,srgb=true,rep=true){const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=mobile?4:ultra?16:12;return t}
+// ---- スマホのメモリを節約する道具（iPhoneは使いすぎるとページごと落とされる）。karu＝前に落ちた回数で、大きいほど軽くする
+export const karu=mobile?Math.min(2,+globalThis.fukuiKaru||0):0
+// 描き終わった大きな絵を小さくして、元の紙はすぐ空ける
+export function chijime(c,k=karu?.35:.5){if(!mobile)return c;const o=cv(Math.round(c.width*k),Math.round(c.height*k)),g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);c.width=c.height=1;return o}
+// 画面へ渡したら手元の紙を空ける。後から描きかえる絵には使わない
+export function akeru(t){if(mobile)t.onUpdate=()=>{t.onUpdate=null;const i=t.image;if(i?.getContext)i.width=i.height=1;else if(i?.close)i.close();else if(i?.data)i.data=null};return t}
 export function noise(g,w,h,n,a,sz=2){for(let i=0;i<n;i++){const v=rnd()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${rnd()*a})`;const s=R(.5,sz);g.fillRect(rnd()*w,rnd()*h,s,s)}}
 function facade(B,F,pw,ph,base,draw,o={}){
  const w=B*pw*S,h=F*ph*S,C=cv(w,h),E=cv(w,h),M=cv(w,h),c=C.getContext('2d'),e=E.getContext('2d'),m=M.getContext('2d');

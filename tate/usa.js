@@ -1,3 +1,4 @@
+import {akeru,chijime} from '../tex.js'
 // USA敦賀店（敦賀市木崎）。建物の形と大きさは航空写真、外観は店の紹介写真を参考にした。
 // 写真に写っていない北・東の面、南の面の柄、店内は推定
 export const info={名前:'USA敦賀店',枚:'-3_9',原点:[-1882.2,-491.6],消す:[[58,30],[15,15]],木:[]}
@@ -23,7 +24,7 @@ export function keidai(T,H){
  // 入口のガラス
  {const x=0,y=760,w=512,h=256;R(x,y,w,h,'#27323a');for(let i=0;i<4;i++){R(x+i*128+6,y+8,116,h-8,['#4d626c','#5b727d','#465a64','#566c76'][i]);R(x+i*128+18,y+60,60,130,'#ffffff18')}R(x,y+58,w,8,'#c8ccce');for(let i=0;i<=4;i++)R(x+i*128-4,y,8,h,'#c8ccce')}
  R(520,760,60,60,'#f3f2ee');R(590,760,60,60,BR);R(660,760,60,60,RED);R(730,760,60,60,'#efc41b');R(800,760,60,60,'#6d7174');R(870,760,60,60,'#d9d8d2');R(940,760,60,60,'#8c9094')
- const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
+ const tx=akeru(new T.CanvasTexture(chijime(cv)));tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
  const pos=[],nor=[],uv=[],ps=[],ns=[],us=[];// 光る物は分ける
  const K={wh:[550,790],br:[620,790],rd:[690,790],ye:[760,790],gy:[830,790],pa:[900,790],st:[970,790]}
  // 面：4点（左下・右下・右上・左上）、向き、絵の範囲
