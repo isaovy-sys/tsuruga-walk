@@ -14,8 +14,10 @@ export function next(x,z,edge=780,ready){const d=(a,b)=>Math.min(a+2200,4200-a,b
 // 福井の外の区画：確かめていない個人の店の名前は出さず、チェーン店と公共の建物だけ名前を出す
 const CHAIN=/セブン.?イレブン|ファミリーマート|ローソン|ミニストップ|マクドナルド|モスバーガー|ケンタッキー|ガスト|サイゼリヤ|ココス|すき家|吉野家|松屋|なか卯|ジョイフル|くら寿司|スシロー|はま寿司|かっぱ寿司|アトム|CoCo壱|餃子の王将|来来亭|8番らーめん|スターバックス|コメダ|秋吉|ゲンキー|クスリのアオキ|ウエルシア|ツルハ|スギ薬局|V・?drug|ハニー|バロー|平和堂|アピタ|イオン|ヤマダ|ケーズ|コメリ|カーマ|DCM|ムサシ|ニトリ|しまむら|西松屋|ユニクロ|ダイソー|セリア|ENEOS|出光|apollostation|道の駅|銀行|信用金庫|郵便局|JA/
 const KOKYO=/学校|大学|高専|幼稚園|保育|こども園|市役所|町役場|支所|図書館|公民館|警察|交番|駐在所|消防|市立|町立|県立|国立|体育館|美術館|博物館|資料館|税務署|裁判所|駅$/,SHU=/ENEOS|エネオス|ESSO|出光|IDEMITSU|apollostation|昭和シェル|コスモ石油|COSMO|JOMO|キグナス|カナショク/i
+// いまいる市町と町名（tools/ken/machi.mjs）。町名は地図にある町の中心のうち、同じ市町でいちばん近い物
+export const machi={d:null,at(x,z){const d=machi.d;if(!d)return null;const i=Math.floor((x+2200)/100),j=Math.floor((z+5200)/100),c=i<0||j<0||i>63||j>67?0:parseInt(d.k[j*64+i],36)||0;let n='',m=1400;for(const p of d.p){if(c&&p[2]&&p[2]!==c)continue;const e=Math.hypot(p[0]-x,p[1]-z);if(e<m){m=e;n=p[3]}}return{c:d.c[c]||'',n}}};
 // その枚のチェーン店・店構え・ガソリンスタンドの一覧（tools/ken/mise.mjs）。福井駅の一枚は stores.json と tenants.js を使う
-export const mise={d:null,has:()=>true};export async function miseLoad(){mise.d=null;if(mai.home)return;try{const r=await fetch(mai.base+'mise.json');if(r.ok)mise.d=await r.json()}catch{}}
+export const mise={d:null,has:()=>true};export async function miseLoad(){mise.d=null;machi.d=null;try{const r=await fetch(mai.base+'machi.json');if(r.ok)machi.d=await r.json()}catch{}if(mai.home)return;try{const r=await fetch(mai.base+'mise.json');if(r.ok)mise.d=await r.json()}catch{}}
 const inP=(p,x,z)=>{let k=false;const n=p.length/2;for(let i=0,j=n-1;i<n;j=i++){const a=p[i*2]/10,b=p[i*2+1]/10,c=p[j*2]/10,d=p[j*2+1]/10;if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)k=!k}return k}
 export function chunk(c,shape,i){const M=mise.d;
  if(M){c.sg=c.sg.filter(s=>!SHU.test(s[0])&&!(shape(s[0],s[1],s[2],s[6])>=0&&mise.has(shape(s[0],s[1],s[2],s[6]))));c.ps=c.ps.filter(p=>!SHU.test(p[4]))}

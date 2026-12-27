@@ -23,9 +23,10 @@ mat3x4 pose(){mat3x4 m=mat3x4(0.);
 #endif
 }
 `
-export async function people(scene,count,U){
- const A=await Promise.all(Array.from({length:N},(_,k)=>load(k))),size=k=>k===ME?1:Math.ceil(count/N)*(k===6?2:1),M=new T.Matrix4(),W=new T.Vector3()
- const L=A.map((a,k)=>{
+// only＝主人公だけを読む（画質が「最高」でない時、スマホ・ブラウザ）
+export async function people(scene,count,U,only=false){
+ const A=await Promise.all(Array.from({length:N},(_,k)=>only&&k!==ME?null:load(k))),size=k=>k===ME?1:Math.ceil(count/N)*(k===6?2:1),M=new T.Matrix4(),W=new T.Vector3()
+ const L=A.map((a,k)=>{if(!a)return null
   const g=a.g,per=size(k),ia=new T.InstancedBufferAttribute(new Float32Array(per*4),4),it=new T.InstancedBufferAttribute(new Float32Array(per*3),3);ia.setUsage(T.DynamicDrawUsage);it.setUsage(T.DynamicDrawUsage);g.setAttribute('ia',ia);g.setAttribute('it',it)
   const u={an:{value:a.an},fr:{value:new T.Vector2(a.h.fw,a.h.fi)},jp:{value:a.jp=new T.Vector4()}},patch=(m,norm)=>{m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=s.vertexShader.replace('#include <common>',head).replace('#include <begin_vertex>',norm?'vec3 transformed=vec4(position,1.)*ps;vTint=it;':'mat3x4 ps=pose();vec3 transformed=vec4(position,1.)*ps;')
    if(norm){s.vertexShader=s.vertexShader.replace('#include <beginnormal_vertex>','mat3x4 ps=pose();vec3 objectNormal=normalize(vec4(normal,0.)*ps);')
@@ -55,7 +56,7 @@ export async function people(scene,count,U){
  // 乗り降り。m は車の位置と傾き、t は 0（ドアの前に立つ）〜1（座って運転）
  hero.ride=(m,t)=>{jw=ja=0;me.jp.y=0;const n=me.h.fn;me.I.count=1;me.I.visible=true;me.I.setMatrixAt(0,m);me.ia.setXYZW(0,Math.min(n-1.001,Math.max(0,t)*(n-1))/n,n,0,2);me.I.instanceMatrix.needsUpdate=me.ia.needsUpdate=true}
  hero.aim=a=>{hk=a};hero.put=(x,z,a)=>{hx=x;hz=z;ha=a;hg=hr=hi=0;hk=null}
- const TI=[[1,1,1],[.72,.78,.9],[1.18,1.1,1],[.85,.74,.66],[.9,1.02,.86],[1.05,.86,.84]],Z=new T.Matrix4().makeScale(0,0,0);let step=.016,all=[]
+ if(only)return{hero};const TI=[[1,1,1],[.72,.78,.9],[1.18,1.1,1],[.85,.74,.66],[.9,1.02,.86],[1.05,.86,.84]],Z=new T.Matrix4().makeScale(0,0,0);let step=.016,all=[]
  return{hero,speed:i=>{const h=A[who(i)].h;return h.stride/h.wd},
   begin(dt,pp){step=dt;all=pp;for(const l of L)if(!l.hero)l.n=0},
   set(i,m,p,IU){
