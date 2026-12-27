@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>the敦賀</title><script>window.fukuiMachi='-3_9'</script>
+<script>// 裏で用意している画面では decode() が表示されるまで終わらない。読み終わりだけを待つ
+if(/[?&]ura=/.test(location.search))HTMLImageElement.prototype.decode=function(){const i=this;return i.complete&&i.naturalWidth?Promise.resolve():new Promise((ok,no)=>{i.addEventListener('load',()=>ok(),{once:true});i.addEventListener('error',()=>no(Error('絵が読めない '+i.src.slice(-40))),{once:true})})}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#124a9c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="the敦賀"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{--b:#124a9c;--b2:#0c3676;--w:#fff;--g:#0f7a4d;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#9cc3e6;color:#fff;font:600 15px/1.45 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.sign{background:var(--b);border:2px solid #fff;outline:3px solid var(--b);border-radius:7px;box-shadow:0 3px 12px #0005}
+#top{position:fixed;left:calc(13px + var(--sl));top:calc(13px + var(--st));max-width:min(56vw,340px);padding:7px 13px 8px;pointer-events:none}
+#road{font-size:17px;font-weight:700;line-height:1.3}#near{font-size:13px;opacity:.92}
+#map{position:fixed;right:calc(13px + var(--sr));top:calc(13px + var(--st));width:var(--mm,116px);height:var(--mm,116px);max-width:46vh;max-height:46vh;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 12px #0005;padding:0;background:#dfe3dc;cursor:pointer;overflow:hidden}
+#map canvas{width:100%;height:100%;display:block}
+#tonari{position:fixed;right:calc(13px + var(--sr));top:calc(13px + var(--st));width:var(--mm,116px);height:var(--mm,116px);max-width:46vh;max-height:46vh;pointer-events:none}#tonari i{position:absolute;font:700 11px/18px inherit;font-style:normal;white-space:nowrap;padding:0 7px;border-radius:9px;color:#fff;background:linear-gradient(90deg,#d08a1e var(--p,0%),#1b2733d9 var(--p,0%));box-shadow:0 1px 4px #0007;opacity:.62;transform:translate(-50%,-50%)}#tonari i.on{opacity:1}#tonari i.ok{opacity:1;background:#1f8a4c}#tonari .t0{left:50%;top:0}#tonari .t2{left:50%;top:100%}#tonari .t1{left:100%;top:50%;transform:translate(-88%,-50%)}#tonari .t3{left:0;top:50%}
+button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:none}
+.r{position:fixed;display:grid;place-items:center;border-radius:50%;background:#10233fcc;border:2px solid #ffffffd0;box-shadow:0 2px 10px #0004;font-weight:700;font-size:14px;line-height:1.2;text-align:center}
+.r:active,.r.on{background:#fff;color:var(--b2)}
+#ride{right:calc(18px + var(--sr));bottom:calc(26px + var(--sb));width:78px;height:78px;background:var(--g);font-size:16px}
+#run{right:calc(108px + var(--sr));bottom:calc(22px + var(--sb));width:62px;height:62px}
+#gas{right:calc(18px + var(--sr));bottom:calc(26px + var(--sb));width:92px;height:92px;background:var(--g);font-size:15px}
+#brk{right:calc(122px + var(--sr));bottom:calc(22px + var(--sb));width:72px;height:72px;background:#a3261f;font-size:14px}
+#off{right:calc(18px + var(--sr));bottom:calc(134px + var(--sb));width:60px;height:60px;font-size:14px}
+#view{right:calc(90px + var(--sr));bottom:calc(134px + var(--sb));width:60px;height:60px;font-size:13px}
+#tm{right:calc(22px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st));width:52px;height:52px;font-size:13px}
+#sky{z-index:6;position:fixed;right:calc(84px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st));background:#0b2a5cf2;border:2px solid #fff;border-radius:10px;padding:10px 12px;display:none;box-shadow:0 3px 14px #0007}#sky.on{display:grid;gap:7px}#sky div{display:flex;gap:5px;align-items:center}#sky span{width:38px;font-size:13px}#sky button{min-width:46px;min-height:42px;padding:0 7px;border-radius:7px;background:#173f7c;border:1px solid #ffffff60;font-size:14px;font-weight:700}#sky button.on{background:#ffd84a;color:#1b2a40}
+#mv{position:fixed;inset:0;background:#0b2a5c;display:none;place-items:center;font-size:20px;font-weight:700}#mv.on{display:grid}
+#stick{position:fixed;left:calc(24px + var(--sl));bottom:calc(26px + var(--sb));width:132px;height:132px;border-radius:50%;background:#10233f66;border:2px solid #ffffff99;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:#ffffffde;box-shadow:0 2px 8px #0006}
+.car #stick::before,.car #stick::after{content:"";position:absolute;top:50%;margin-top:-8px;border:8px solid transparent}.car #stick::before{left:2px;border-right-color:#fff}.car #stick::after{right:2px;border-left-color:#fff}
+#spd{position:fixed;left:calc(24px + var(--sl));width:132px;bottom:calc(164px + var(--sb));text-align:center;text-shadow:0 1px 5px #000a;pointer-events:none;font-variant-numeric:tabular-nums}#spd b{font-size:38px;line-height:1}#spd span{font-size:13px}
+#msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:max-content;max-width:86vw;padding:11px 20px;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#msg b{display:block;font-size:20px}#msg.on{opacity:1}
+#menu{position:fixed;inset:0;background:#0b2a5cf5;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));overflow-y:auto;touch-action:pan-y;display:none}#menu.on{display:block}
+#menu>div{max-width:760px;margin:auto}#menu header{display:flex;justify-content:space-between;align-items:center;gap:12px}#menu h1{font-size:23px;margin:0}
+#close{background:#fff;color:var(--b2);border-radius:8px;padding:0 18px;min-height:46px;font-weight:700}
+#big{width:100%;aspect-ratio:1.55;border-radius:8px;border:2px solid #fff;margin:12px 0 6px;display:block;background:#dfe3dc;touch-action:manipulation}
+#pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px;padding:0;margin:10px 0;list-style:none}
+#pl button{width:100%;min-height:62px;text-align:left;background:var(--b);border:2px solid #ffffff70;border-radius:8px;padding:8px 12px;touch-action:pan-y}#pl b{display:block;font-size:16px}#pl small{font-size:13px;font-weight:500;opacity:.9}#pl .ok b::after{content:"　発見ずみ";font-size:13px;color:#ffe27a}
+#menu p{font-size:13px;font-weight:500;margin:6px 0}#menu a{color:#cfe2ff}.opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{background:#0c3676;border:2px solid #ffffff70;border-radius:8px;min-height:46px;padding:0 14px}.opt button.on{background:#fff;color:var(--b2)}
+#load{position:fixed;inset:0;background:linear-gradient(#5fa1d8,#bcdcee 58%,#35506b 58.2%,#223a52);display:grid;place-content:center;text-align:center;padding:24px;gap:16px}
+#load h1{font-size:clamp(32px,9vw,54px);line-height:1.1;margin:0;padding:20px 30px}#load h1 small{display:block;font-size:16px;font-weight:600;margin-top:8px}
+#bar{height:12px;border-radius:6px;background:#0005;overflow:hidden;margin-top:26px}#bar i{display:block;height:100%;width:0;background:#ffd84a}
+#go{display:none;background:#ffd84a;color:#1b2a40;font-size:20px;font-weight:700;border-radius:10px;min-height:60px;padding:0 30px;margin:auto}
+#how{font-size:14px;margin:0}#err{color:#fff3b0}
+body:not(.car) .cr,body.car .wk,body.fly .wk,body:not(.fly) #sora,body:not(.fly) .sk,body.wait .hud{display:none!important}#sora{position:fixed;left:calc(24px + var(--sl));width:150px;bottom:calc(84px + var(--sb));text-align:center;color:#fff;text-shadow:0 1px 5px #000a;pointer-events:none;font-variant-numeric:tabular-nums}#sora b{font-size:38px;line-height:1}#sora span{font-size:13px}#sora i{display:block;font:600 18px/1.5 sans-serif}
+@media(max-height:430px){#sky{top:calc(72px + var(--st));right:calc(118px + var(--sr))}#map{width:92px;height:92px}#tm{top:calc(14px + var(--st));right:calc(118px + var(--sr))}#off{bottom:calc(128px + var(--sb))}#view{bottom:calc(128px + var(--sb))}#stick{width:112px;height:112px}#load{gap:8px}#load h1{font-size:32px;padding:10px 24px}#bar{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}details p{overflow-wrap:anywhere}@media (orientation:landscape){body.car #top{max-width:26vw;padding:6px 9px}body.car #road,body.car #near{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.car #road{font-size:clamp(12px,1.95vw,17px)}}
+#guide{background:#08356bf2;display:flex;align-items:center;gap:9px;position:fixed;top:calc(12px + var(--st));left:calc(12px + var(--sl));max-width:min(365px,calc(100vw - 158px - var(--sl) - var(--sr)));padding:7px 11px;pointer-events:none}
+#guide[hidden],#routeOff[hidden],body.guided #top{display:none}
+#guide>div{min-width:0}#turn{font:800 29px sans-serif;color:#6be9ff}#action,#goal{display:block;font-size:16px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#goal{font-size:12px;color:#eefbff;white-space:normal;overflow-wrap:anywhere}
+#routeNow{color:#80eeff}#routeOff{padding:8px 14px;border-radius:6px;background:#ad442c;margin-top:6px}
+#categories button,#courses button{min-height:36px;padding:6px 10px;font-size:14px;border:1px solid #ffffff6b;border-radius:7px;touch-action:pan-y}
+#categories button.on{background:#ffe075;color:#0a3158}
+#findPlace{padding:10px 12px;border:0;border-radius:6px;font-size:16px;width:100%;color:#122d49;background:#f5faff;margin:9px 0}
+#tourBox{padding:10px 0}#tourBox summary{font-weight:700;color:#ffde67;cursor:pointer}#courses{margin:10px 0 0}
+#menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
+@media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
+#gear{right:calc(84px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st));width:52px;height:52px;font-size:14px}
+@media(max-height:430px){#gear{top:calc(14px + var(--st));right:calc(179px + var(--sr))}}
+#settings{margin:auto;width:min(92vw,440px);max-height:84vh;max-height:84dvh;background:#102e50;color:white;border:1px solid #7696b5;border-radius:17px;padding:0 18px 17px;overflow:auto;overscroll-behavior:contain}
+#settings,#settings *{touch-action:pan-y}
+#settings::backdrop{background:#061625a8}
+#settings header,#settings label{display:flex;align-items:center;gap:8px;min-height:55px;border-bottom:1px solid #ffffff25;font-weight:bold;font-size:15px}
+#settings header{position:sticky;top:0;background:#102e50;font-size:21px;z-index:1;padding:10px 0}
+#settings select,#settings button,#settings a{border-radius:8px;background:#21486d;color:white;font-size:16px;min-height:41px;border:1px solid #7393ae;padding:8px}
+#settings select{width:53%;margin-left:auto}#settings header button{margin-left:auto}
+#settings small,#settings p,#settings footer{font-size:13px;color:#cedeee;line-height:1.55}
+#settings footer{display:grid;gap:6px}#settings a,#settings footer button{text-align:center;background:#007561;text-decoration:none;font-weight:bold}
+#menu h2{font-size:17px;margin:16px 0 8px}
+#mapBox{position:relative;margin:12px 0 6px}#mapBox #big{margin:0;aspect-ratio:1.25;max-height:64vh;touch-action:none}
+#mapBox.full{position:fixed;inset:0;margin:0;z-index:5;background:#0b2a5c;padding:var(--st) var(--sr) var(--sb) var(--sl)}#mapBox.full #big{width:100%;height:100%;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
+#mapBtn{position:absolute;right:8px;top:8px;display:grid;gap:6px}#mapBox.full #mapBtn{right:calc(12px + var(--sr));top:calc(12px + var(--st))}
+#mapBtn button{min-width:56px;height:44px;border-radius:9px;background:#0b2a5ce8;border:2px solid #fff;font-size:13px;font-weight:700;padding:0 6px}#mapIn,#mapOut{font-size:22px!important}
+@media(max-height:430px){#mapBtn{grid-template-columns:1fr 1fr}}
+#mapInfo{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:10px;background:#0b2a5cf2;border:2px solid #fff;border-radius:10px;padding:8px 10px}#mapInfo[hidden],#move[hidden]{display:none}#mapBox.full #mapInfo{left:calc(12px + var(--sl));right:calc(12px + var(--sr));bottom:calc(12px + var(--sb))}
+#mapInfo span{flex:1;min-width:0}#mapInfo b,#mapInfo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mapInfo button{background:#0f7a4d;border:2px solid #fff;border-radius:8px;min-height:46px;padding:0 14px;font-weight:700}
+#saves{display:grid;gap:8px}#saves>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#0c3676;border:2px solid #ffffff70;border-radius:9px;padding:9px 12px}#saves>div>div{flex:1 1 210px;min-width:0}#saves b,#saves small{display:block}#saves small{font-size:13px;font-weight:500;opacity:.9}
+#saves span{display:flex;gap:6px;flex-wrap:wrap}#saves button{min-height:44px;padding:0 12px;border-radius:8px;background:#21486d;border:1px solid #ffffff90;touch-action:manipulation}#saves .go{background:#0f7a4d}#saves .sure{background:#ad2c22}#saveMsg{min-height:20px;color:#ffe27a}
+#go small{display:block;font-size:14px;font-weight:600}#fresh{display:none;background:#0b2a5c;border:2px solid #fff;border-radius:10px;min-height:52px;padding:0 24px;margin:auto}#move{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#0b2a5cf5;font-size:19px;font-weight:700;text-align:center;padding:24px}
+body.pad :focus{outline:4px solid #ffd84a;outline-offset:2px}body.pad #settings :focus{outline-offset:-2px}
+#hint{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(8px + var(--sb));max-width:96vw;width:max-content;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;background:#0b2a5ce8;color:#fff;border-radius:10px;padding:7px 13px;font-size:13px;font-weight:700;pointer-events:none}#hint[hidden]{display:none}#hint b{display:inline-block;min-width:22px;text-align:center;background:#fff;color:#12305c;border-radius:6px;padding:1px 6px;margin-right:5px}
+#mapCross{display:none}body.pad #mapBox.full #mapCross{display:block;position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #c8281f;border-radius:50%;box-shadow:0 0 0 2px #fff;pointer-events:none}#mapCross::after{content:"";position:absolute;left:11px;top:11px;width:6px;height:6px;border-radius:50%;background:#c8281f}
+body.pad #stick,body.pad #gas,body.pad #brk,body.pad #ride,body.pad #run,body.pad #off,body.pad #view{display:none!important}body.pad #spd{bottom:calc(84px + var(--sb))}body.pad #menu{padding-bottom:70px}body.pad #mapBox.full #mapInfo{bottom:calc(76px + var(--sb))}
+#load{background:linear-gradient(#0b1c3022,#0b1c30cc),url(title.jpg) center/cover!important}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script></head>
+<body class="wait"><canvas id="c"></canvas>
+<div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
+<div id="top" class="sign hud"><div id="road">敦賀駅前</div><div id="near"></div></div>
+<button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
+<button id="gear" class="r hud" aria-label="設定">設定</button>
+<dialog id="settings" aria-label="設定">
+<header>設定 <small>1.11</small><button>もどる</button></header>
+<section></section>
+<p id="padHelp"></p><p>設定は自動保存されます。水辺と地図の外には進めません。</p>
+<footer></footer>
+</dialog>
+<button id="tm" class="r hud" aria-label="季節と天気">春<br>昼</button>
+<div id="sky" class="hud"><div><span>季節</span><button data-se="0">春</button><button data-se="1">夏</button><button data-se="2">秋</button><button data-se="3">冬</button></div><div><span>天気</span><button data-we="0">晴れ</button><button data-we="1">くもり</button><button data-we="2">雨</button><button data-we="3">雪</button></div><div><span>時間</span><button data-ti="0">昼</button><button data-ti="1">夕</button><button data-ti="2">夜</button></div><div><span>音</span><button data-so="1">あり</button><button data-so="0">なし</button></div></div>
+<div id="mv">移動しています</div>
+<div id="stick" class="hud"><div id="knob"></div></div>
+<button id="ride" class="r hud wk">車に<br>乗る</button><button id="run" class="r hud wk">走る</button>
+<button id="gas" class="r hud cr">アクセル</button><button id="brk" class="r hud cr">ブレーキ<br>バック</button><button id="off" class="r hud cr">降りる</button><button id="view" class="r hud cr">運転席</button>
+<div id="spd" class="hud cr"><b>0</b> <span>km/h</span></div>
+<div id="msg" class="sign" role="status"></div>
+<div id="menu"><div><header><h1>どこへ行く？</h1><script>if(window.fukuiPC)document.currentScript.previousElementSibling.textContent='セーブ・そのほか'</script><button id="close">もどる</button></header><div id="routeNow"></div><button id="routeOff" hidden>案内を終了</button><details id="tourBox"><summary>ドライブ・観光コースを選ぶ</summary><div class="opt" id="courses"></div></details><div id="mapBox"><canvas id="big"></canvas><div id="mapBtn"><button id="mapIn" aria-label="拡大">＋</button><button id="mapOut" aria-label="縮小">－</button><button id="mapHere">現在地</button><button id="mapAll">全体</button><button id="mapFull">大きく</button></div><div id="mapInfo" hidden><span><b></b><small></small></span><button>解除</button></div></div><h2 id="tooku">遠くの町へ</h2><p id="tookuMsg">選ぶと、その場所まで一気に移動します。</p><div id="towns" class="opt"></div><ul id="bs"></ul><h2>セーブ</h2><div id="saves"></div><p id="saveMsg" role="status"></p><h2 id="meishoH">名所</h2><p id="cnt"></p><div id="categories" class="opt"></div><input type="search" id="findPlace" placeholder="行き先を検索" aria-label="行き先を検索"><ul id="pl"></ul>
+<h2 style="font-size:17px;margin:16px 0 8px">画質</h2><div class="opt" id="ql"><button data-q="0">軽い</button><button data-q="1">ふつう</button><button data-q="2">きれい</button></div><script>if(window.fukuiPC){const b=document.createElement("button");b.dataset.q=3;b.textContent="最高（PC）";document.getElementById("ql").append(b)}</script>
+<p style="margin-top:16px">建物や道、線路、川、地形は地図をもとに再構成しました。信号の位置や点灯時間、店先の一部はゲーム用の推定です。敦賀駅、ムゼウム、赤レンガ倉庫、氣比神宮、気比の松原などは写真を手本に作りました。そのほかの建物の壁や窓、家の塀や車、人や音は想像で作っています。</p>
+<p>地図データ：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap の協力者</a>（ODbL）／<a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>（全国最新写真・標高・ベクトルタイルを加工して作成）</p><details><summary>3Dモデル・素材の作者</summary><p>PC版の歩く人と歩き方：Microsoft Rocketbox（MIT License、© Microsoft Corporation）／PC版の道路・壁などの材質写真：Poly Haven（CC0）</p><p>車・人・自販機など（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>、Objaverse / Sketchfab より。軽くして色や形を加工）：Suzuki Carry Minivan＝ProPolyModels／Honda Acty Ha3＝mr.rip／Suzuki Swift＝CasacadeOperations／Mazda 3 Hatchback＝Antonis_zks／Mazda 3 Sedan＝Bandit.545／Nissan Leaf 2018＝yokada000／Toyota Prius＝AirplaneChef／Nissan Sylphy＝a0930582398／Toyota Crown＝fauziskecthfab／Mazda CX-5＝tnnv／Honda HRV＝timadrianh／Isuzu Erga Mio bus＝own.guest／Japanese Vending Machine＝filadog／Red Japanese Vending Machine・Aircon Units＝tokyo45otaku／Business Man＝manoeldarochadeoliveira／Asian Woman＝amirbaradaranstudios</p><p>空・壁・道の写真素材：<a href="https://polyhaven.com/">Poly Haven</a>（CC0）</p></details></div></div>
+<div id="move" role="status" hidden></div><div id="load"><h1 class="sign">the敦賀<small>港と松原と鳥居の町</small></h1><div><div id="bar"><i></i></div><p id="stp">読みこんでいます</p><p id="err"></p></div><button id="go">はじめる</button><button id="fresh">敦賀駅からはじめる</button><p id="how"></p></div>
+<script type="module" src="app.js"></script></body></html>
