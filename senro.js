@@ -30,6 +30,8 @@ export function build(X){const{S,D,H,GB,add,wx,surf,gm,lin,inst,box,walls,roadD,
  const Q=(G,A,B,C,E,n,c,k)=>G.q(G.v(...A,...n,A[0]/5,A[2]/5,c,k),G.v(...B,...n,B[0]/5,B[2]/5,c,k),G.v(...C,...n,C[0]/5,C[2]/5,c),G.v(...E,...n,E[0]/5,E[2]/5,c)),pil=[],W0=[],pol=[],pg=new Map()
  const side=(r,m,sd,hw,f)=>{const q=[m[0]-m[3]*sd*(hw+2.1),m[1]+m[2]*sd*(hw+2.1)];for(const w of vg.at(...q))if(w.r!==r&&(f<0||w.r.f===f)&&near(w,...q)[0]<2.5)return true;return false}
  const wire=(a,b)=>{if(!mobile)W0.push(...a,...b)}
+ // 線路の下をくぐる道のトンネル。その真上では、盛土の壁を作らない（壁は下へ2m伸びるので、トンネルの中の車が止まる）
+ const TN=[],N2=un(D.nodes);for(const r of D.roads)if(r.t)for(let i=1;i<r.i.length;i++)TN.push([N2[r.i[i-1]],N2[r.i[i]],r.w/2+2.5]);const kuguri=(x,z)=>TN.some(([a,b,w])=>{const u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(z-a[1])*v)/(u*u+v*v||1)));return Math.hypot(x-a[0]-u*t,z-a[1]-v*t)<w});
  const jt=new Map(),jk=q=>Math.round(q[0])+','+Math.round(q[1]);for(const r of rs)if(r.f===1)for(const q of[r.p[0],r.p.at(-1)])jt.set(jk(q),(jt.get(jk(q))||0)+1);
  for(const r of rs){if(r.f===2)continue;let len=0;for(let i=1;i<r.p.length;i++)len+=Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]);const teko=r.f===1&&r.k!==2&&len<70&&jt.get(jk(r.p[0]))<2&&jt.get(jk(r.p.at(-1)))<2,hw=HW(r.k),gg=r.k===2?.72:.535;let s0=0,acc=7,pac=20;
   for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const g=gs(a[0],a[1]),u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,n=Math.max(1,Math.round(l/(!r.m&&r.f===0&&roadD((a[0]+b[0])/2,(a[1]+b[1])/2)<l/2+1.5?(mobile?3:1.6):mobile?24:10))),
@@ -45,7 +47,7 @@ export function build(X){const{S,D,H,GB,add,wx,surf,gm,lin,inst,box,walls,roadD,
      else for(const sd of[-1,1]){// 盛土：低い所は道床のすそ、高い所は草の斜面。道や建物が近い所は擁壁
       const ha=ya-Ga,hb=yb-Gb,hh=Math.max(ha,hb);if(hh<.08||xing||side(r,m,sd,hw,-1))continue;const N=[-v*sd,.0,u*sd],big=hh>.75,o=hw+hh*1.35+.2,pf=P((t0+t1)/2,sd*o),wall=big&&(roadD(...pf)<.8||S.inB?.(...pf));const e=(h)=>wall?hw+.05:hw+Math.max(.1,h)*1.35+.15,fa=P(t0,sd*e(ha)),fb=P(t1,sd*e(hb)),Fa=Math.min(H(...fa),ya)-.25,Fb=Math.min(H(...fb),yb)-.25;
       Q(wall?g.co:big?g.gr:g.gr,[fa[0],Fa,fa[1]],[fb[0],Fb,fb[1]],E(t1,sd*hw,yb),E(t0,sd*hw,ya),wall?N:[N[0]*.6,.8,N[2]*.6],wall?cc:big?grs:lin(148,138,126),wall?.85:.9);
-      if(big){const w=P(t0,sd*(hw+.1)),q=P(t1,sd*(hw+.1));walls.add([w[0],w[1],q[0],q[1],(ya+yb+Ga+Gb)/4,2+hh/2],Math.min(w[0],q[0])-2,Math.min(w[1],q[1])-2,Math.max(w[0],q[0])+2,Math.max(w[1],q[1])+2)}}}
+      if(big){const w=P(t0,sd*(hw+.1)),q=P(t1,sd*(hw+.1));if(!TN.length||!(kuguri(...w)||kuguri(...q)||kuguri((w[0]+q[0])/2,(w[1]+q[1])/2)))walls.add([w[0],w[1],q[0],q[1],(ya+yb+Ga+Gb)/4,2+hh/2],Math.min(w[0],q[0])-2,Math.min(w[1],q[1])-2,Math.max(w[0],q[0])+2,Math.max(w[1],q[1])+2)}}}
     if(r.m&&r.f===1){const h=2.1;Q(g.co,E(t0,-h,ya+.02),E(t0,h,ya+.02),E(t1,h,yb+.02),E(t1,-h,yb+.02),[0,1,0],pn,1);Q(g.co,E(t0,-h,ya-1),E(t0,h,ya-1),E(t1,h,yb-1),E(t1,-h,yb-1),[0,-1,0],cc,.8);for(const o of[-h,h])Q(g.co,E(t0,o,ya-1),E(t1,o,yb-1),E(t1,o,yb+.02),E(t0,o,ya+.02),[-v*Math.sign(o),0,u*Math.sign(o)],cc,.86)}
     for(const o of[-gg,gg]){const y=r.m?.075:.16;Q(g.st,E(t0,o-.035,ya+y),E(t0,o+.035,ya+y),E(t1,o+.035,yb+y),E(t1,o-.035,yb+y),[0,1,0],top,1);if(!r.m&&!xing&&!mobile)for(const d of[-1,1])Q(g.st,E(t0,o+.035*d,ya),E(t1,o+.035*d,yb),E(t1,o+.035*d,yb+y),E(t0,o+.035*d,ya+y),[-v*d,0,u*d],st,1)}
     // 架線と柱
