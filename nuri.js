@@ -5,7 +5,7 @@ export const NU_COL=`{float wob=texture(tA,vec3(wq.xz/9.,1.)).r-.5;vec2 np=(wq.x
  for(int i=0;i<4;i++){vec4 e=texelFetch(taT,clamp(ni+ivec2(i&1,i>>1),ivec2(0),ivec2(3199,3399)),0);nt[i]=e.r<.002?floor(e.g*12.75+.5):0.;}
  for(int i=0;i<4;i++){float s=0.;for(int j=0;j<4;j++)s+=nt[i]==nt[j]?nw[j]:0.;if(s>bw){bw=s;ty=nt[i];}}
  if(ty>.5){float a1=texture(tA,vec3(wq.xz/2.1,8.)).r,a2=texture(tA,vec3(wq.xz/9.,1.)).r,a3=texture(tA,vec3(wq.xz/31.,1.)).r,a4=texture(tA,vec3(wq.xz/.8,8.)).r;vec3 nc;
-  if(ty<1.5)nc=vec3(.092,.094,.096)*(.5+.95*a1)*(.72+.55*a2)*(.8+.4*a3);
+  if(ty<1.5){float q1=smoothstep(.44,.56,texture(tA,vec3(wq.zx/47.+.37,1.)).r);nc=mix(vec3(.172,.166,.152),vec3(.262,.254,.234),q1*.75+a3*.25)*(.66+.55*a1)*(.80+.40*a2);}
   else if(ty<2.5){nc=mix(vec3(.36,.315,.235),vec3(.47,.42,.325),a3)*(.72+.5*a4)*(.86+.28*a2);nc*=mix(.42,1.,smoothstep(.12,1.0,wq.y+(a2-.5)*.5));}
   else if(ty<3.5){nc=mix(vec3(.150,.098,.052),vec3(.235,.185,.115),smoothstep(.38,.66,a2*.6+a3*.4))*(.45+1.1*a4);nc=mix(nc,gc*(.35+.7*a1),smoothstep(.60,.74,a3*.55+a1*.45)*.5);}
   else if(ty<4.5){vec2 b=wq.xz*vec2(4.,8.);b.x+=.5*step(1.,mod(b.y,2.));vec2 f=fract(b);float px4=length(fwidth(wq.xz)),jo=(1.-smoothstep(.02,.07,min(f.x,1.-f.x))*smoothstep(.04,.12,min(f.y,1.-f.y)))*smoothstep(.06,.015,px4);nc=mix(vec3(.235,.098,.064),vec3(.31,.15,.10),fract(sin(dot(floor(b),vec2(12.9,78.2)))*437.5)*smoothstep(.1,.02,px4)+.5*a2)*(.7+.5*a1)*(1.-.45*jo);}

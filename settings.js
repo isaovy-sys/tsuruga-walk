@@ -48,7 +48,7 @@ export function options(store){
    button.onclick=()=>{
     const source=document.getElementById('updateCheck')
     if(source)source.click()
-    else location.reload()
+    else (location.search?location.replace(location.pathname):location.reload())
    }
    const sync=()=>{
     const source=document.getElementById('updateCheck')
