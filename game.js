@@ -149,7 +149,8 @@ if(window.fukuiPC){
 function lean(c,dt){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if(d>170){c.pi=undefined;return[0,0]}const r=S.roads[c.ri],p=c.t==='bus'?2.8:1.3,X=-Math.sin(c.yaw),Z=-Math.cos(c.yaw);let a,b=0;if(r.t){const s=r.L[c.k]+c.s*c.dir;a=Math.atan2(r.yf(s+p*c.dir)-r.yf(s-p*c.dir),2*p)}else{const y=S.floor(c.x,c.z,r.fly?undefined:S.H(c.x,c.z)),h=(u,v)=>S.floor(c.x+X*u-Z*v,c.z+Z*u+X*v,y);a=Math.atan2(h(p,0)-h(-p,0),2*p);b=Math.atan2(h(0,.7)-h(0,-.7),1.4)}a=Math.max(-.3,Math.min(.3,a));b=Math.max(-.16,Math.min(.16,b));const k=c.pi===undefined?1:Math.min(1,dt*7);c.pi=(c.pi||0)+(a-(c.pi||0))*k;c.ba=(c.ba||0)+(b-(c.ba||0))*k;return[c.pi,c.ba]}
 const motsu=d=>({...d,keys:Object.keys(key).filter(k=>key[k]),lock:!!document.pointerLockElement,pit:P.pit,cpit:cy.pit,cidle:cy.idle,cv:P.car?C.v:0,cst:P.car?C.st:0,ban:C.ban,tt});
 // 画面を読み直す（裏で用意された町の番地 ?ura=… は外す）
-const yomi=()=>location.search?location.replace(location.pathname):location.reload();let leaving=false;async function tobu(id,d){if(leaving)return;leaving=true;const v=$('move');if(TN?.has(id)){// 裏で用意した町があれば、そちらへ渡す
+// アプリでは入れ物ごと読み直す。中の画面だけを読み直すと、その時触れていた指の番号が「使用中」のまま残り、次から「押した」が届かなくなる
+const yomi=()=>window.fukuiNaka?window.fukuiNaka.yomi():location.search?location.replace(location.pathname):location.reload();let leaving=false;async function tobu(id,d){if(leaving)return;leaving=true;const v=$('move');if(TN?.has(id)){// 裏で用意した町があれば、そちらへ渡す
   // 用意ができていれば、むこうの支度が済むまでこちらで走り続ける。最後に ura.last で今の場所と速さを渡す
   const hop=motsu({...d,m:id}),dx=d.x-(P.car?C.x:P.x),dz=d.z-(P.car?C.z:P.z);ura.at=d.keep?[id,dx,dz]:null;ura.hop=hop;if(!TN.ready(id)||!d.keep){SV?.stop?.();open=true;utsuru(d.place||'となりの町',id,'用意を待っています')}if(await TN.go(id,hop))return}
  SV?.stop?.();open=true;utsuru(d.place||'となりの町',id,'向かっています');sessionStorage.setItem('fukui-tobu',JSON.stringify({...d,m:id}));// 裏で用意された画面は、番地に ?ura=… が付いている。そのまま読み直すと、また裏の用意になって表に戻れず固まる

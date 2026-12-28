@@ -1,27 +1,57 @@
-// 1.5Lターボを思わせる合成音。速度はm/s、回転数はrpm。走行物理は変更しない。
+// RP3・低音排気と無段変速の合成音。速度はm/s、回転数はrpm。走行物理は変更しない。
 const sat=x=>Math.max(0,Math.min(1,x)),smooth=(a,b,dt,t)=>a+(b-a)*(-Math.expm1(-dt/t))
 export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
  const bus=gain(1),engine=gain(0,bus),road=gain(0,bus)
  const cabin=flt('lowpass',5600,.63,engine)
- // 爆発の速さ（4気筒は毎分回転数÷30）を基本にした波。気筒の音量はそろえ、うなりを作らない。
- // やわらかい波（低回転）と、荒い波（踏みこんだ時）を混ぜる
- function wave(target,n,amp,spread){
-  const re=new Float32Array(n+1),im=new Float32Array(n+1)
-  for(let k=1;k<=n;k++){const p=spread*k*k*.61;re[k]=amp(k)*Math.cos(p);im[k]=amp(k)*Math.sin(p)}
-  const o=A.createOscillator();o.setPeriodicWave(A.createPeriodicWave(re,im));o.frequency.value=26;o.connect(target);o.start();return o
+ const exhaust=gain(0,flt('highpass',36,.64,cabin))
+ const intake=gain(0,flt('bandpass',495,.85,cabin))
+ // 2回転を一周期にし、4気筒の燃焼圧の差と排気管の共鳴を倍音に変換。
+ function firing(target,sizes,tail){
+  const re=new Float32Array(97),im=new Float32Array(97)
+  for(let h=1;h<re.length;h++){
+   const k=h/4,a=Math.pow(1+k*k*tail,-.74),p=-Math.atan(k*.72)
+   for(let j=0;j<4;j++){
+    const phase=p-2*Math.PI*h*(j*.25+[0,.0008,-.0005,.0004][j])
+    re[h]+=sizes[j]*a*Math.cos(phase);im[h]+=sizes[j]*a*Math.sin(phase)
+   }
+  }
+  const o=A.createOscillator();o.setPeriodicWave(A.createPeriodicWave(re,im))
+  o.frequency.value=6.4;o.connect(target);o.start();return o
  }
- const soft=gain(0,flt('highpass',62,.7,cabin)),hum=wave(soft,24,k=>[0,.5,1,.52,.66,.3,.4,.2,.24][k]??.5*k**-1.25,1)
- const hard=gain(0,flt('highpass',70,.7,cabin)),p1=A.createBiquadFilter(),p2=A.createBiquadFilter()
- for(const[q,f,v,Q]of[[p1,430,7,1.5],[p2,1250,5,1.3]]){q.type='peaking';q.frequency.value=f;q.gain.value=v;q.Q.value=Q}
- p1.connect(p2);p2.connect(hard);const rasp=wave(p1,52,k=>k**-.82*(k%2?.8:1),.35)
- const low=gain(0,cabin),sub=wave(flt('lowpass',190,.7,low),4,k=>[0,1,.45,.16,.08][k],0)
- // 吸気の音、タービンの高い笛の音と風切り音
- const air=gain(0,cabin),inlet=flt('bandpass',870,.8,air);loop(N.w,inlet,.61)
- const spool=gain(0,engine),fan=osc('sine',2300,spool),fan2=osc('sine',2300,gain(.33,spool))
- const hiss=gain(0,engine),blade=flt('bandpass',3600,1.5,hiss);loop(N.w,blade,1)
- // アクセルを戻した時に圧力が抜ける音「プシュルル」
- function blow(s){const t=A.currentTime,puff=(at,f,f2,q,pk,d)=>{const n=A.createBufferSource(),g=A.createGain(),b=flt('bandpass',f,q,g);n.buffer=N.w;n.connect(b);g.connect(engine);b.frequency.setValueAtTime(f,t+at);b.frequency.exponentialRampToValueAtTime(f2,t+at+d);g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(.0001,t+at);g.gain.linearRampToValueAtTime(pk,t+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);n.start(t+at,Math.random()*2);n.stop(t+at+d+.05)}
-  puff(0,4300,2300,.8,.34*s,.34);for(let i=0;i<6;i++)puff(.075+i*.047,1750-i*130,1150-i*90,2.6,.3*s*.8**i,.042)}
+ const pipe=firing(exhaust,[1,.92,1.06,.97],.32),valves=firing(intake,[.85,1,.9,1.12],.042)
+ // クランク軸の一次成分と燃焼の二次成分。低回転では排気の倍音を残す。
+ const body=gain(0,flt('highpass',29,.69,cabin));
+ const chamber=flt('lowpass',155,.74,body);
+ const bass=A.createOscillator(),cos=new Float32Array(13),sin=new Float32Array(13);
+ for(const [h,v] of [[2,.43],[4,1],[6,.25],[8,.62],[12,.31]]){
+  const phase=-Math.atan(.18*h);
+  cos[h]=v*Math.cos(phase);sin[h]=v*Math.sin(phase)
+ }
+ bass.setPeriodicWave(A.createPeriodicWave(cos,sin));bass.frequency.value=6.4;
+ bass.connect(chamber);bass.start();
+ // 排気のまとまりごとに短い圧力波を送り、消音器の低い共鳴を減衰させる。
+ const muffler=gain(0,flt('highpass',32,.69,cabin)),gate=gain(0,muffler)
+ const beat=A.createOscillator(),re=new Float32Array(41),im=new Float32Array(41)
+ for(let j=0;j<512;j++){
+  const t=j/512,a=(1-Math.exp(-145*t))*Math.exp(-5.9*t)
+  for(let k=1;k<41;k++){
+   const p=2*Math.PI*k*t
+   re[k]+=2*a*Math.cos(p)/512;im[k]+=2*a*Math.sin(p)/512
+  }
+ }
+ beat.setPeriodicWave(A.createPeriodicWave(re,im,{disableNormalization:true}))
+ gate.gain.value=.163;beat.frequency.value=6.3;beat.connect(gate.gain);beat.start()
+ const drum=A.createOscillator()
+ drum.setPeriodicWave(A.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.61,.39,.17,.09])))
+ drum.frequency.value=48;drum.connect(gate);drum.start()
+ const kick=gain(19,drum.frequency);beat.connect(kick)
+ loop(N.b,flt('bandpass',127,1.1,gain(.37,gate)),.86)
+ // 負荷に合わせて吸気の低いざらつきが立ち上がる
+ const pulse=gain(0,cabin),throat=flt('bandpass',96,1.24,pulse);
+ loop(N.b,throat,.72)
+ const block=gain(0,cabin),mech=flt('bandpass',650,1.6,block);loop(N.w,mech,.87)
+ const air=gain(0,cabin),inlet=flt('bandpass',870,.86,air);loop(N.w,inlet,.61)
+ const spool=gain(0,cabin),fan=osc('sine',650,spool)
  const rumble=gain(0,road),rubber=gain(0,road),spray=gain(0,road),glass=gain(0,road)
  const tread=flt('bandpass',640,.72,rubber),pavement=flt('bandpass',109,.8,rumble)
  loop(N.b,pavement,.82);loop(N.w,tread,.78)
@@ -29,7 +59,7 @@ export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
  loop(N.b,flt('bandpass',610,.5,glass),1.16)
  const scrub=gain(0,road);loop(N.w,flt('bandpass',1350,2.2,scrub),.66)
  const gear=gain(0,road),reverse=osc('sine',300,gear)
- let rpm=765,load=0,turbo=0,gearN=0,shift=-2,clock=0,lastCar=false,lastV=0,lastBrake=false,deck=false
+ let rpm=765,load=0,turbo=0,clock=0,lastCar=false,lastV=0,lastBrake=false,deck=false
  let latch=false;
  let crank=-2,release=0,beep=0,bump=0,step=0
  function thump(strength){
@@ -55,7 +85,10 @@ export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
    thump(.205);burst(760,1.35,.082,.094,bus);latch=false
   }
   if(car!==lastCar){
-   if(car&&v>3){crank=clock-9;rpm=1600;load=turbo=0;gearN=0;const top=[8.6,14.6,22,30.5,42,68];while(gearN<5&&v>top[gearN]*.7)gearN++;deck=o.deck}else if(car){crank=clock;rpm=510;load=turbo=0;gearN=0;deck=o.deck
+   if(car&&v>3){
+    // 走行セーブから戻った場合はセル音を重ねない
+    crank=clock-9;rpm=Math.min(4400,1050+v*27+v*v*.34);load=turbo=0;lastV=v;deck=o.deck
+   }else if(car){crank=clock;rpm=510;load=turbo=0;lastV=v;deck=o.deck
     if(!latch){burst(1160,1.4,.088,.18,bus);thump(.17)}
     tone(86,'triangle',.055,.043,.36,bus,178,.115)
    }else if(!latch){thump(.11);burst(1630,1,.06,.12,bus)}
@@ -68,29 +101,35 @@ export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
   const speed=sat(v/34),moving=sat(v/2.5),drag=sat((v-lastV)/Math.max(dt,.002)/5)
   lastV=v
   load=smooth(load,gas*(.63+.37*drag),dt,gas>load?.105:.16)
-  // 踏みこむと段ごとに回転を引っぱって変速し、流す時は低い回転に落ち着く
-  const idle=790+5*Math.sin(clock*1.3),top=[8.6,14.6,22,30.5,42,68],hold=.42+.58*load
-  if(back||v<1)gearN=0
-  else if(clock-shift>.45){
-   if(gearN<5&&v>top[gearN]*hold*.985){gearN++;shift=clock;if(turbo>.5&&load>.45){blow(turbo*(inside?.42:.62));turbo*=.72}}
-   else if(gearN>0&&v<top[gearN-1]*hold*.8){gearN--;shift=clock}
+  const idle=755+11*Math.sin(clock*4.7)+6*Math.sin(clock*10.1)
+  // CVT：踏み込むと先に回転が上がり、巡航とアクセルオフでは低い回転へ戻る。
+  const rolling=idle+moving*(295+v*27+v*v*.34)
+  const pull=back?1100+v*222:1850+3020*(1-Math.exp(-v/10))
+  const start=clock-crank
+  const target=Math.min(5850,rolling+(pull-rolling)*load+moving*load*520+520*Math.exp(-((start-.31)**2)/.037))
+  rpm=smooth(rpm,target,dt,target>rpm?.185:.39)
+  const rev=sat((rpm-750)/4700)
+  turbo=smooth(turbo,load*sat(rev*2.2),dt,.26)
+  if(gas<.1&&turbo>.41&&clock>release){
+   burst(1620,.7,turbo*(inside?.036:.071),.57,bus,.79);release=clock+.92
   }
-  const start=clock-crank,ride=back?1100+v*330:5900*v/top[gearN],launch=1250+1750*load
-  const target=Math.min(6100,Math.max(idle,moving>.02||gas?Math.max(ride,gearN?0:(gas>.03?launch:0)):0)+560*Math.exp(-((start-.31)**2)/.037))
-  rpm=smooth(rpm,target,dt,target>rpm?.11:clock-shift<.4?.075:.24)
-  const rev=sat((rpm-790)/5000)
-  const want=load*sat(.12+rev*1.55);turbo=smooth(turbo,want,dt,want>turbo?.42:.3)
-  if(gas<.12&&turbo>.36&&clock>release){blow(sat(turbo*1.1)*(inside?.62:1));release=clock+.8;turbo*=.4}
-  const f=rpm/30,vol=inside?.92:1
-  to(hum.frequency,f,.03);to(rasp.frequency,f,.03);to(sub.frequency,f,.03)
-  to(soft.gain,vol*(.13+.1*rev+.06*load),.06)
-  to(hard.gain,vol*(.012+.2*load*(.35+.65*rev)+.05*rev),.06)
-  to(low.gain,vol*sat((f-44)/50)*(.12+.26*load),.08)
-  to(p1.frequency,360+rev*330,.1);to(p2.frequency,980+rev*1150,.1)
-  to(cabin.frequency,(inside?1250:3000)+rev*(inside?1150:3600)+load*600,.12)
-  to(air.gain,vol*(.006+load*(.05+.075*rev)),.08);to(inlet.frequency,520+rev*1250,.1)
-  const tf=2100+turbo*5600;to(fan.frequency,tf,.05);to(fan2.frequency,tf*1.52,.05)
-  to(spool.gain,vol*.034*turbo**1.6,.06);to(blade.frequency,2800+turbo*3400,.08);to(hiss.gain,vol*.085*turbo**1.5*(.3+.7*load),.07)
+  // 低回転では4回の燃焼を一まとまりとして、回転に合わせて消音器の圧力を変える。
+  const base=rpm/120*(1+.0025*Math.sin(clock*12)+.0018*Math.sin(clock*22.9))
+  to(beat.frequency,base*(1-.31*rev),.048)
+  to(drum.frequency,44+rev*31+load*6+.45*Math.sin(clock*5),.04)
+  to(muffler.gain,(inside?1.12:1)*(.46+.37*load-.092*rev),.046)
+  to(pipe.frequency,base,.035);to(valves.frequency,base,.035)
+  to(cabin.frequency,(inside?790:2130)+rev*(inside?525:2000),.18)
+  to(bass.frequency,base,.035);
+  to(chamber.frequency,134+rev*69+load*16,.09);
+  to(body.gain,(inside?1.15:1)*(.106+.153*load+.035*rev),.073);
+  to(throat.frequency,67+rev*58+load*24,.09);
+  to(pulse.gain,.009+.064*load+.016*rev,.068);
+  to(exhaust.gain,.065+load*.07+rev*.021,.055)
+  to(intake.gain,.021+load*.064+rev*.03,.072)
+  to(block.gain,.018+.05*rev,.1);to(mech.frequency,395+rev*930,.11)
+  to(air.gain,.012+load*.084,.09);to(inlet.frequency,470+rev*1080,.1)
+  to(fan.frequency,650+turbo*1640,.12);to(spool.gain,.0037*turbo**2,.08)
 
   const roll=Math.sqrt(speed)*moving,ice=sat(snow||0),rough=o.rough||0
   to(pavement.frequency,190+speed*150,.18)

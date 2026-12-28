@@ -48,6 +48,7 @@ export function options(store){
    button.onclick=()=>{
     const source=document.getElementById('updateCheck')
     if(source)source.click()
+    else if(window.fukuiNaka)window.fukuiNaka.yomi()
     else (location.search?location.replace(location.pathname):location.reload())
    }
    const sync=()=>{
