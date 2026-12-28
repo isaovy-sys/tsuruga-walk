@@ -1,8 +1,26 @@
-// 福井市の既存店用。掲載名・入口・間口は元データを維持、未確認の店名や宣伝文句は生成しない。
-export function insideDetail(g,K,W){
+// 初期マップと広域マップの既存店用。掲載名・入口・間口は元データを維持、未確認の店名や宣伝文句は生成しない。
+export function insideDetail(g,K,W,E){
  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,2.6-y-h,w,h)}
  const disk=(x,y,a,b,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,2.6-y,a,b,0,0,7);g.fill()}
  g.save()
+ if(W==='L')for(let j=1;j<=9;j++){
+  const x=.32+j*.236
+  r(x,.78,.061,1.4,'#24170fd9');r(x,.78,.018,1.4,'#ad8058')
+ }
+ if(W==='T')for(let j=0;j<22;j++)r(.13,.111+j*.1,2.74,.014,'#edf1ef')
+ if(E==='L'){
+  for(let j=1;j<10;j++)r(3.75+.15*j,.13,.026,.47,'#241b18')
+  r(3.77,.6,1.46,.024,'#af9068')
+ }
+ if(E==='G'){
+  for(const x of [3.43,4.53]){
+   r(x,1.07,1.04,.037,'#d4e3e4bd')
+   r(x+.39,1.24,.26,.092,'#29546a')
+   for(let j=0;j<3;j++)r(x+.45+.052*j,1.263,.024,.047,'#e2f0ed')
+  }
+  r(5.02,1.53,.31,.38,'#eee8d6')
+  for(let j=0;j<4;j++)r(5.06,1.58+j*.08,.23,.026,j===3?'#ad4937':'#60534a')
+ }
  if(W==='G'||W==='F'){
   g.beginPath();g.rect(.12,.24,2.76,1.98);g.clip()
   const warm=K<9||K===10
@@ -73,14 +91,14 @@ export function streetDetail({K,D0,w,top,da,mw,n3,dr,box,hx,fr,bw,ty,bh,free}){
    continue
   }
   if(W==='T'){
-   for(let j=0;j<11;j++)B(x,.154,mw*.92,.04,.135+j*.2,.162+j*.2,metal)
+   B(x,.173,.46,.077,.34,.418,shade)
    B(x,.27,mw,.24,2.26,2.49,fr)
    continue
   }
   const r=mw*(wood?.39:W==='S'?.165:.46),cx=W==='S'?x-mw*.234:x,lo=wood?.76:W==='S'?1.2:.36,hi=wood?2.18:W==='S'?2.06:2.36
-  for(let s of [-1,1])B(cx+s*r,.175,.06,.105,lo,hi,fr)
+  if(wood||W==='S')for(let s of [-1,1])B(cx+s*r,.175,.06,.105,lo,hi,fr)
   B(cx,.205,r*2+.07,.19,lo-.063,lo+.015,wood?fr:metal)
-  if(wood)for(let j=-4;j<=4;j++)B(cx+r*j/5,.195,.029,.086,lo,hi,fr)
+  if(wood)B(cx,.192,2*r,.118,2.14,2.21,fr)
   if(K===14)B(cx,.155,2*r,.027,1.14,1.24,hx('#549492'))
   if(K===7||K===10)B(cx,.247,2*r,.2,.33,.41,brass)
  }

@@ -78,5 +78,29 @@ export function ground(){const o={};extra(o);{const q=cv(512,512),g=q.getContext
  c=cv(256,256);g=c.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){const x=rnd()*256,y=rnd()*256,r=R(2,5);const z=g.createRadialGradient(x-1,y-1,0,x,y,r);z.addColorStop(0,'rgba(235,235,235,.8)');z.addColorStop(1,'rgba(50,50,50,.45)');g.fillStyle=z;g.beginPath();g.arc(x,y,r,0,7);g.fill()}o.scale=tex(c,false);
  return o}
 // 看板の文字
+// Paint the panel and lettering together; no extra meshes or material passes.
+function shopLetter(g,k,label,x,y,W,H,ink){
+ const traditional=[0,1,3,4,5,6].includes(k),fine=[2,7,10,11,12].includes(k)
+ g.save();g.translate(x,y);g.beginPath();g.rect(2,2,W-4,H-4);g.clip()
+ g.fillStyle=g.strokeStyle=ink
+ if(traditional){
+  g.lineWidth=1.4;g.strokeRect(6,4,W-12,H-8)
+  for(const cx of [21,W-21]){
+   g.beginPath();g.arc(cx,H/2,9,0,Math.PI*2);g.stroke()
+   for(let i=-1;i<=1;i++)g.fillRect(cx+i*4-1,H/2-5,2,10)
+  }
+ }else if(fine){
+  for(const cx of [26,W-26]){
+   g.fillRect(cx-17,27,34,1.5);g.save();g.translate(cx,28);g.rotate(.7854);g.fillRect(-4,-4,8,8);g.restore()
+  }
+ }else if(k===14){
+  g.fillRect(16,24,28,8);g.fillRect(26,14,8,28);g.fillRect(W-40,27,27,2)
+ }else{
+  for(const cx of [18,W-31])for(let j=0;j<3;j++)g.fillRect(cx+j*6,9,3,38)
+ }
+ g.font=(traditional?'bold 39px "Yu Mincho","Hiragino Mincho ProN",serif':fine?'600 34px "Yu Gothic",sans-serif':'bold 37px "Meiryo",sans-serif')
+ const width=g.measureText(label).width,scale=Math.min(1,(W-100)/Math.max(width,1))
+ g.translate(W/2,H/2+2);g.scale(scale,Math.max(.73,scale));g.fillText(label,0,0);g.restore()
+}
 export function signs(list){const W=340,H=56,CO=3,RO=36,out=[];const P=[['#ffffff','#1c2a44'],['#c8281e','#ffffff'],['#17375e','#ffffff'],['#f3c614','#22201c'],['#ffffff','#b3231b'],['#1f5b3a','#ffffff'],['#22201c','#f4efe2'],['#f6f1e4','#4a2f1d'],['#e06a1b','#ffffff'],['#ffffff','#1f5b3a']];
- for(let a=0;a*CO*RO<list.length;a++){const HH=Math.min(RO,Math.ceil((list.length-a*CO*RO)/CO))*H,c=cv(1024,HH),g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';list.slice(a*CO*RO,(a+1)*CO*RO).forEach((s,i)=>{let h=0;for(const q of s[0])h=(h*31+q.charCodeAt(0))>>>0;const p=s.pos?s.pos.pal:s[7]===9?['#ffffff',['#c4281f','#174896','#1f2a3a','#17683f'][h%4]]:s[7]===2?P[[0,2,0,7,6][h%5]]:P[h%P.length],x=(i%CO)*W,y=(i/CO|0)*H;g.fillStyle=p[0];g.fillRect(x,y,W,H);g.fillStyle=p[1];let z=38;g.font=`700 ${z}px "Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif`;const w=g.measureText(s[0]).width;const f=Math.min(1,(W-20)/w);g.save();g.translate(x+W/2,y+H/2+2);g.scale(f,Math.max(f,.72));g.fillText(s[0],0,0);g.restore();s.uv=[x/1024,1-(y+H)/HH,(x+W)/1024,1-y/HH];s.w=Math.min(1,w/(W-20));s.at=a});out.push(tex(c,true,false))}return out}
+ for(let a=0;a*CO*RO<list.length;a++){const HH=Math.min(RO,Math.ceil((list.length-a*CO*RO)/CO))*H,c=cv(1024,HH),g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';list.slice(a*CO*RO,(a+1)*CO*RO).forEach((s,i)=>{let h=0;for(const q of s[0])h=(h*31+q.charCodeAt(0))>>>0;const p=s.pos?s.pos.pal:s[7]===9?['#ffffff',['#c4281f','#174896','#1f2a3a','#17683f'][h%4]]:s[7]===2?P[[0,2,0,7,6][h%5]]:P[h%P.length],x=(i%CO)*W,y=(i/CO|0)*H;g.fillStyle=p[0];g.fillRect(x,y,W,H);g.fillStyle=p[1];let z=38;g.font=`700 ${z}px "Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif`;const w=g.measureText(s[0]).width;const f=Math.min(1,(W-20)/w);if(Number.isInteger(s.pos?.kind))shopLetter(g,s.pos.kind,s[0],x,y,W,H,p[1]);else{g.save();g.translate(x+W/2,y+H/2+2);g.scale(f,Math.max(f,.72));g.fillText(s[0],0,0);g.restore()}s.uv=[x/1024,1-(y+H)/HH,(x+W)/1024,1-y/HH];s.w=Math.min(1,w/(W-20));s.at=a});out.push(tex(c,true,false))}return out}
