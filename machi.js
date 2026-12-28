@@ -36,6 +36,12 @@ export function machi(X,k){const{S,H,scene,inst,G,EM,M,wx,near}=X,{obox,gbf,wall
   for(const g1 of[d,-d]){quad(e,[W(-w,g1,3.05),W(w,g1,3.05),W(w*.42,g1,5),W(-w*.42,g1,5)],bd,[[0,0],[1,0],[1,1],[0,1]])}
   const tl=gbf('tile',cx,cz);for(const k1 of[1,-1]){quad(tl,[W(k1*(w+.7),-d-.6,2.9),W(k1*(w+.7),d+.7,2.9),W(k1*w*.4,d+.7,5.05),W(k1*w*.4,-d-.6,5.05)],lin(120,132,140),[[0,0],[6,0],[6,1.8],[0,1.8]]);const a=q(k1*(w+.7),0);obox(e,a[0],a[1],f[0],f[1],d*2+1.4,.12,y+2.78,y+2.98,bl)}quad(tl,[W(-w*.41,-d-.6,5.04),W(w*.41,-d-.6,5.04),W(w*.41,d+.7,5.04),W(-w*.41,d+.7,5.04)],lin(60,118,150),[[0,0],[2,0],[2,6],[0,6]]);
   {const a=q(.6,d+.9);obox(e,a[0],a[1],s[0],s[1],4.6,1.7,y+2.45,y+2.6,bl,1);const p=q(.9,d+.08);pl('kai',3.3,1,p[0]+f[0]*.1,y+3.75,p[1]+f[1]*.1,f[0],f[1]);const b=q(.9,d+.06);obox(gbf('gls',b[0],b[1]),b[0],b[1],s[0],s[1],2.2,.08,y+.1,y+2.3,W3);const c1=q(-2.6,d+.06);obox(gbf('gls',c1[0],c1[1]),c1[0],c1[1],s[0],s[1],1.4,.08,y+1,y+2.1,W3)}
+  const trim=(a,b,w,t,h,k,c)=>obox(e,...q(a,b),s[0],s[1],w,t,y+h,y+k,c,1)
+  for(const a of [-.22,.9,2.02])trim(a,d+.15,.069,.095,.04,2.36,bl)
+  for(const h of [.14,.96,2.29])trim(.9,d+.15,2.31,.08,h,h+.062,bl)
+  trim(.6,d+1.73,4.65,.09,2.42,2.63,bd)
+  for(const a of [-4.19,4.19])trim(a,d+.08,.11,.15,.03,2.94,bl)
+  for(const k of [-1,1])quad(e,[W(k*4.99,d+.73,2.85),W(k*1.72,d+.73,4.99),W(k*1.72,d+.73,5.14),W(k*4.99,d+.73,3)],bl,[[0,0],[1,0],[1,1],[0,1]])
   // ホームと待合い、自転車
   const hx=1598,hz=-1482.6,hu=[.825,-.565],yh=H(hx,hz);obox(gbf('blok',hx,hz),hx,hz,hu[0],hu[1],54,2.3,yh-.3,yh+.86,lin(222,218,208),0,1.6);for(const o of[-1.02,1.02])obox(e,hx-hu[1]*o,hz+hu[0]*o,hu[0],hu[1],54,.2,yh+.86,yh+.88,lin(240,238,230));S.plat2={x:hx,z:hz,u:hu,l:27,w:1.15,y:yh+.88};
   for(let i=-1;i<=1;i++){const a=[hx+hu[0]*(i*3.4-12),hz+hu[1]*(i*3.4-12)];obox(e,a[0],a[1],hu[0],hu[1],.12,.12,yh+.8,yh+3.3,wh)}obox(e,hx-hu[0]*12,hz-hu[1]*12,hu[0],hu[1],8.4,2.2,yh+3.3,yh+3.46,lin(70,120,150),1);
@@ -44,7 +50,15 @@ export function machi(X,k){const{S,H,scene,inst,G,EM,M,wx,near}=X,{obox,gbf,wall
  // ---- そよら福井開発：木目のくさび形の壁、黒いひさしと横長の窓
  {const V=[[1082,-2314],[1125,-2319],[1129,-2287],[1134,-2287],[1135,-2276],[1131,-2276],[1135,-2243],[1141,-2244],[1142,-2230],[1083,-2222],[1074,-2296],[1084,-2297]],y=H(1110,-2270)-.2,wd=lin(255,240,226),bk=lin(44,42,42),hh=p=>9.6+8.6*Math.pow(Math.max(0,Math.min(1,(p[1]+2300)/74)),1.7);
   const g0=[];let ar=0;V.forEach((a,i)=>{const b=V[(i+1)%V.length];ar+=a[0]*b[1]-b[0]*a[1]});if(ar<0)V.reverse();V.forEach((a,i)=>{const b=V[(i+1)%V.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[(b[1]-a[1])/l,-(b[0]-a[0])/l],m=Math.max(1,Math.round(l/9)),e=gbf('sofw',a[0],a[1]);for(let j=0;j<m;j++){const p=[0,1].map(t=>[a[0]+(b[0]-a[0])*(j+t)/m,a[1]+(b[1]-a[1])*(j+t)/m]),u0=l*j/m/3,u1=l*(j+1)/m/3;e.q(e.v(p[0][0],y,p[0][1],n[0],0,n[1],u0,0,wd,.8),e.v(p[1][0],y,p[1][1],n[0],0,n[1],u1,0,wd,.8),e.v(p[1][0],y+hh(p[1]),p[1][1],n[0],0,n[1],u1,hh(p[1])/3,wd),e.v(p[0][0],y+hh(p[0]),p[0][1],n[0],0,n[1],u0,hh(p[0])/3,wd))}blk(a,b);
-    if(l>20){const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],o=(d)=>[mx+n[0]*d,mz+n[1]*d];if(n[1]>.6||n[0]>.6){const q=o(.12);const A=[q[0]-u[0]*l*.46,q[1]-u[1]*l*.46],B=[q[0]+u[0]*l*.46,q[1]+u[1]*l*.46];wall('gls',A,B,y+.1,y+4,lin(220,220,216),{fl:1});if(n[1]>.6)wall('gls',A,B,y+7.4,y+10.4,lin(190,206,214),{fl:1});const c=o(1.5);obox(gbf('plain',c[0],c[1]),c[0],c[1],u[0],u[1],l*.94,3,y+4.1,y+4.9,bk,1);const s=o(3.06);pl('aeo',9,1.5,s[0],y+5.7,s[1],n[0],n[1]);const s2=[q[0]-u[0]*l*.36+n[0]*.1,q[1]-u[1]*l*.36+n[1]*.1];pl('soy',5.4,2.7,s2[0],y+(n[1]>.6?13.6:7.6),s2[1],n[0],n[1]);const s3=[q[0]+u[0]*l*.4+n[0]*.1,q[1]+u[1]*l*.4+n[1]*.1];pl('mag',3,2.4,s3[0],y+7.4,s3[1],n[0],n[1])}else{const q=o(.1),w=o(.1);wall('gls',[w[0]-u[0]*l*.3,w[1]-u[1]*l*.3],[w[0]+u[0]*l*.3,w[1]+u[1]*l*.3],y+5.4,y+6.8,lin(120,130,138),{fl:1})}}});cap(V,y+9.2,'plain',lin(186,186,182));
+    if(l>20){const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,u=[(b[0]-a[0])/l,(b[1]-a[1])/l],o=(d)=>[mx+n[0]*d,mz+n[1]*d];if(n[1]>.6||n[0]>.6){const q=o(.12);const A=[q[0]-u[0]*l*.46,q[1]-u[1]*l*.46],B=[q[0]+u[0]*l*.46,q[1]+u[1]*l*.46];wall('gls',A,B,y+.1,y+4,lin(220,220,216),{fl:1});if(n[1]>.6)wall('gls',A,B,y+7.4,y+10.4,lin(190,206,214),{fl:1});const c=o(1.5);obox(gbf('plain',c[0],c[1]),c[0],c[1],u[0],u[1],l*.94,3,y+4.1,y+4.9,bk,1);const frame=(t,d,w,h,k,col)=>obox(gbf('plain',mx,mz),mx+u[0]*t+n[0]*d,mz+u[1]*t+n[1]*d,u[0],u[1],w,.16,y+h,y+k,col,1)
+    for(const sign of [-1,1]){
+     for(let j=0;j<4;j++)frame(sign*(3.3+j*.28),.36,.13,.1,4.1,lin(129,88,59))
+     frame(sign*3.04,.32,.18,.05,4.1,bk)
+     frame(sign*1.43,.32,.089,.06,3.05,bk)
+    }
+    frame(0,.32,6.13,3.03,3.46,bk);frame(0,.33,6.1,1.03,1.11,lin(39,143,135))
+    frame(0,2.85,l*.93,4.02,4.12,lin(246,222,178))
+    const s=o(3.06);pl('aeo',9,1.5,s[0],y+5.7,s[1],n[0],n[1]);const s2=[q[0]-u[0]*l*.36+n[0]*.1,q[1]-u[1]*l*.36+n[1]*.1];pl('soy',5.4,2.7,s2[0],y+(n[1]>.6?13.6:7.6),s2[1],n[0],n[1]);const s3=[q[0]+u[0]*l*.4+n[0]*.1,q[1]+u[1]*l*.4+n[1]*.1];pl('mag',3,2.4,s3[0],y+7.4,s3[1],n[0],n[1])}else{const q=o(.1),w=o(.1);wall('gls',[w[0]-u[0]*l*.3,w[1]-u[1]*l*.3],[w[0]+u[0]*l*.3,w[1]+u[1]*l*.3],y+5.4,y+6.8,lin(120,130,138),{fl:1})}}});cap(V,y+9.2,'plain',lin(186,186,182));
   S.bg.add({p:V,top:y+12,y,name:'そよら福井開発',ty:5},1074,-2319,1142,-2222);for(let i=0;i<9;i++)obox(gbf('plain',1100,-2280),1086+(i%3)*13,-2306+(i/3|0)*17,1,0,4,2.4,y+9.2,y+10.9,lin(206,208,206))}
  // ---- 足羽神社の鳥居
  {const x=-1238,z=436,y=H(x,z),st='#a09a8e',q=[cyl(.2,.25,4.4,12,0,2.2,-1.9,st),cyl(.2,.25,4.4,12,0,2.2,1.9,st),box(.3,.32,5.9,0,4.55,0,st),box(.38,.16,6.3,0,4.78,0,'#8d877b'),box(.18,.28,4.7,0,3.55,0,st)],o=add(merge(q),EM.plain,420,x,z);o.position.set(x,y,z);o.rotation.y=.1;for(const s of[1.9,-1.9])blk([x-.2,z+s],[x+.2,z+s]);pl('sat',1.5,.42,x+.14,y+4.07,z,1,0)}

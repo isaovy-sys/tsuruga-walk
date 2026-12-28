@@ -1,7 +1,7 @@
 // 福井駅から大和田へ。向きは建物の外周を基準にし、文字は正面から左→右。
 import * as T from 'three'
 import {cv,tex,ato} from './tex.js'
-const brands=[
+const baseBrands=[
  ['TRETAS','#283439','#fff',''],['グリーンホール','#155742','#fff','GREEN HALL'],
  ['Lpa','#004677','#fff','LOVELY PARTNER'],['APITA','#f6f1e8','#bd1f32','アピタ大和田店'],
  ['MARUHAN','#b3162c','#fff','マルハン福井大和田店　1F'],
@@ -38,6 +38,7 @@ const brands=[
 ]
 export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk}){
  const c=cv(2048,3200),g=c.getContext('2d'),white=lin(236,236,230),grey=lin(160,168,175),dark=lin(44,49,55),wood=lin(120,79,48),light=lin(255,236,188)
+ const brands=baseBrands.slice()
  const driveId=brands.length
  brands.push(['ドライブスルー','#252423','#fff','DRIVE THRU　→'],
   ['お受け取り','#302d2a','#fff','PICK UP'],['ご注文','#262422','#fff','ORDER HERE'],
@@ -288,6 +289,7 @@ export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk})
  S.northNamed=(n,z)=>z<-2900&&(Number.isInteger(names[n])||/^(眼鏡市場|スターバックス|Super KaBoS|丸源ラーメン|ステーキ宮|ニトリ |ヤマダデンキ|ジェームス |ホテルルートイン福井大和田)/.test(n))
  S.northOwn=([name,x,z,u,v,w])=>{
   if(S.northNamed(name,z))return true
+  if(Math.hypot(x-1463.93,z+1240.86)<.6||Math.hypot(x-1231.59,z+1033.21)<.6||Math.hypot(x-1698.52,z+1109.15)<.6)return true
   // 8号線福井店は chain.js の専用ファサードを使う
   if(/^マクドナルド/.test(name)&&Math.hypot(x-1786,z+1037)<3){
    const flank=frame(1797.3,-1040.75,.185,-.983)
@@ -385,15 +387,77 @@ export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk})
  }
  post(2091,-4059,1,.045,0,6,7)
  post(2130,-4061,1,.045,14)
+ // 長本交差点の二面。正面の向きと隣の壁の長さは建物外周に合わせる。
+ {
+  const y=H(1469,-1232),red=lin(173,26,39),cream=lin(245,223,184)
+  for(const [X,Z,n,m,w,entry] of [[1463.95,-1240.9,-.496,-.868,18.5,true],[1461.15,-1227.05,-.87,.494,21.25,false]]){
+   const a=frame(X,Z,n,m,y)
+   a.B(0,.1,w,.32,-.34,6.47,cream)
+   a.B(0,.32,w,.39,.02,.66,wood)
+   a.glass(0,w-.8,.67,2.97,.35,3)
+   for(let j=0;j<=6;j++)a.B((j/6-.5)*(w-.68),.43,.32,.34,.12,3.31,wood)
+   a.B(0,.62,w+.44,1.33,3.03,3.32,red)
+   a.B(0,1.27,w+.44,.1,3.01,3.09,white)
+   a.B(0,.26,w+.24,.69,6.16,6.56,red)
+   a.sign(21,entry?2:0,.64,8.5,3.69,2.15)
+   if(entry)a.door(-5,4.55,13,3.66,2.03)
+  }
+  const corner=frame(1455.9,-1236.3,-.964,-.264,y)
+  corner.B(0,.01,1.07,1.09,-.22,7.86,wood)
+  for(const [n,m] of [[-.964,-.264],[.264,-.964],[.964,.264],[-.264,.964]])frame(1455.9,-1236.3,n,m,y).sign(21,0,1.88,3.6,6.78,1.56)
+  corner.B(0,0,3.6,3.6,8.32,8.45,red)
+  corner.B(0,0,3.6,3.6,6.68,6.81,red)
+ }
+ // 志比口と米松。共通の板絵で奥行きを表現。
+ for(const [x,z,n,m,w,id] of [[1231.59,-1033.21,.86,-.51,47.69,24],[1698.52,-1109.15,.17,-.99,51.68,30]]){
+  const a=frame(x,z,n,m),hearts=id===24,tone=hearts?lin(178,66,44):lin(23,66,126)
+  a.B(0,.14,w,.35,-.31,7.96,hearts?lin(231,213,179):white)
+  a.glass(0,w-1,.24,3.44,.37,3)
+  a.B(0,.94,w,2.44,3.47,3.85,tone)
+  a.B(0,2.15,w,.14,3.45,3.57,light)
+  for(let j=-4;j<=4;j++)a.B(j*(w-1)/8,.59,.39,.55,-.2,3.54,hearts?wood:grey)
+  const dx=hearts?-w*.22:0
+  a.B(dx,.5,15,.65,3.85,8.42,tone)
+  a.sign(id,dx,1,13,4.37,3.42)
+  a.door(dx,8,13,3.81,2.94)
+  if(hearts)for(let j=0;j<12;j++)a.B(6+j*1.28,.49,.29,.39,4.07,7.86,wood)
+  else for(let s of [-1,1])a.B(s*16,.42,16,.23,6.26,6.73,tone)
+ }
+ // 県立病院。既存の低層部に病棟と塔屋を重ねる。平面と階高は概算。
+ {
+  const y=H(1396,-753),a=frame(1396,-753,.011,1,y),sea=lin(32,112,115)
+  a.B(0,0,71,29,13,51.8,white)
+  a.B(0,0,72,30,51.7,52.47,grey)
+  a.B(-6,0,34,15,52.41,56.4,white)
+  for(let s of [-1,1]){
+   const b=frame(1396,-753,.011*s,s,y)
+   for(let i=0;i<9;i++){
+    const h=16.8+i*3.94
+    b.B(0,14.57,69,.25,h,h+2.08,lin(65,89,103))
+    b.B(0,14.8,70,.62,h-.18,h,grey)
+   }
+   for(let j=-10;j<=10;j++)b.B(j*3.33,14.76,.25,.36,15.6,51.62,white)
+   b.B(-17,14.91,7,.8,15.4,52.18,sea)
+   b.sign(32,14,15.42,19,46.4,4.55)
+   const c=frame(1396,-753,s,-.011*s,y)
+   c.B(0,35.55,7,.4,15.3,52,sea)
+   for(let i=0;i<9;i++)c.B(0,35.83,5,.24,16.8+i*3.94,18.8+i*3.94,dark)
+  }
+ }
  for(const [x,z,u,v,id,l] of [[301,-321,.779,-.628,17,43],[853,-938,.25,-.968,18,68]]){
   const f=frame(x,z,-v,u)
-  f.B(0,0,l,12,12.5,12.88,grey)
+  const edge=id===18?8.55:5.4,blue=lin(30,89,151)
+  f.B(0,0,l,edge*2+1.4,12.5,12.88,grey)
+  f.B(0,0,l,edge*2+.2,7.05,7.52,grey)
   for(let s of [-1,1]){
    const a=frame(x,z,-v*s,u*s)
-   a.B(0,5.4,l,.25,7.65,9.6,white)
-   a.B(0,5.6,l,.21,8.2,8.61,lin(30,89,151))
-   a.glass(0,l,9.62,12.55,5.4)
-   a.sign(id,0,5.88,10,8.68,2.2)
+   a.B(0,edge,l,.25,7.48,9.6,white)
+   a.B(0,edge+.2,l,.21,8.2,8.61,blue)
+   a.glass(0,l,9.59,12.55,edge)
+   a.B(0,edge+.29,l,.48,12.19,12.51,white)
+   a.B(0,edge+.46,l,.18,12.17,12.25,blue)
+   for(let j=0;j<=10;j++)a.B((l-.21)*(j/10-.5),edge+.16,.21,.39,7.46,12.48,grey)
+   a.sign(id,0,edge+.58,10,8.68,2.2)
   }
  }
  for(const r of S.roads)if(r.join&&r.join.end){
