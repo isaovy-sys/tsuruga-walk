@@ -46,7 +46,17 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
  let Z=null;const audio=()=>{const A=snd.ctx,out=snd.out;if(!A||!out)return null;if(Z)return Z;const g=A.createGain();g.gain.value=0;g.connect(out);const n=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.05*(Math.random()*2-1))/1.05;d[i]=l*4}for(let i=0;i<3000;i++)d[i]=d[i]*(i/3000)+d[d.length-3000+i]*(1-i/3000);const src=()=>{const s=A.createBufferSource();s.buffer=n;s.loop=true;s.loopEnd=2-3000/A.sampleRate;s.start();return s}
   const f1=A.createBiquadFilter();f1.type='lowpass';f1.frequency.value=210;f1.Q.value=1.1;const chop=A.createGain();chop.gain.value=.25;src().connect(f1);f1.connect(chop);chop.connect(g);const k=A.createOscillator(),kg=A.createGain(),sh=A.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.max(0,x)**2.4}sh.curve=cv;k.frequency.value=2;kg.gain.value=1.7;k.connect(sh);sh.connect(kg);kg.connect(chop.gain);k.start()
   const f2=A.createBiquadFilter();f2.type='bandpass';f2.frequency.value=900;f2.Q.value=.6;const air=A.createGain();air.gain.value=.22;src().connect(f2);f2.connect(air);air.connect(g);const w=A.createOscillator(),wg=A.createGain();w.type='sine';w.frequency.value=600;wg.gain.value=.012;w.connect(wg);wg.connect(g);w.start();const w2=A.createOscillator(),wg2=A.createGain();w2.type='triangle';w2.frequency.value=300;wg2.gain.value=.010;w2.connect(wg2);wg2.connect(g);w2.start();return Z={g,k,f1,f2,w,w2,air}}
- const st={haya:0,gear:0,keep:0,keepV:0,yuku:null,umi:0,on:false,rpm:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pit:0,rol:0,yr:0,ground:true,first:false,cy:0,cp:.2,idle:9,d:15,land:false,t:0,agl:0}
+ let I=null // 今のコマの入力（道をさがす時に使う）
+ // 道路へ降りる：止まらずに道の向きへ合わせて滑り降り、着いた所から車で走る
+ const michiE=(near)=>{const k=near?0:1.1,r=I?.road?.(st.x+st.vx*k,st.z+st.vz*k);if(!r||r.d>(near?14:320))return false;const g=st.vx*r.u+st.vz*r.v,h=-Math.sin(st.yaw)*r.u-Math.cos(st.yaw)*r.v,s=r.o||(Math.abs(g)>2?g:h)>=0?1:-1;Object.assign(st,{ori:{u:r.u*s,v:r.v*s,x:r.x,z:r.z,o:r.lane,r:r.r},oriT:0,nose:!!near,land:true,to:null,umi:0});return true}
+ const orite=dt=>{if((st.oriT+=dt)>7&&st.agl>2){st.oriT=0;if(!michiE())return}const q=st.ori;let u=q.u,v=q.v,x=q.x,z=q.z,o=q.o
+  if(st.nose){let m=1e9,b=null;for(const s of S.rg.at(st.x,st.z)){if(s.r.t||s.r.c>6||s.r.w<3)continue;const[d,t]=S.near(s,st.x,st.z),k=s.u*u+s.v*v;if(Math.abs(k)<.6)continue;const e=d+(s.r===q.r?0:4);if(e<m){m=e;b=[s,t,Math.sign(k)]}}if(b){const[s,t,g]=b;u=s.u*g;v=s.v*g;x=s.a[0]+s.u*t;z=s.a[1]+s.v*t;q.r=s.r;q.u=u;q.v=v}else{const t=(st.x-x)*u+(st.z-z)*v;x+=u*t;z+=v*t}}
+  const dx=x-v*o-st.x,dz=z+u*o-st.z,D=Math.hypot(dx,dz),V=Math.hypot(st.vx,st.vz);let tx,tz,ty
+  if(!st.nose){const w=Math.min(cl(V,26,46),D*1.5+10);tx=dx/(D||1)*w;tz=dz/(D||1)*w;ty=cl((13-st.agl)*1.8,-30,11);if(D<20)st.nose=true}
+  else{const w=cl(V,11,36),e=Math.min(1,11/(D*2.4||1));tx=u*w+dx*2.4*e;tz=v*w+dz*2.4*e;const yoko=Math.abs(dx*v-dz*u),nd=Math.abs(Math.atan2(Math.sin(Math.atan2(-u,-v)-st.yaw),Math.cos(Math.atan2(-u,-v)-st.yaw)));ty=S.inB(st.x,st.z)||S.inB(st.x+st.vx*.35,st.z+st.vz*.35)?8:yoko>1.6||nd>.3?cl((3.2-st.agl)*2.2,-24,7):-cl(st.agl*1.9,2.4,24)}
+  const k=Math.min(1,dt*3.2);st.vx+=(tx-st.vx)*k;st.vz+=(tz-st.vz)*k;st.vy+=(ty-st.vy)*Math.min(1,dt*6)
+  const a=st.nose?Math.atan2(-u,-v):Math.atan2(-tx,-tz),g=Math.atan2(Math.sin(a-st.yaw),Math.cos(a-st.yaw));st.yr=0;st.yaw+=g*Math.min(1,dt*(st.nose?5:2.6))}
+ const st={ori:null,nose:false,tonda:0,haya:0,gear:0,keep:0,keepV:0,yuku:null,umi:0,on:false,rpm:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pit:0,rol:0,yr:0,ground:true,first:false,cy:0,cp:.2,idle:9,d:15,land:false,t:0,agl:0}
  const roof=(x,z)=>{let h=-1e9;for(const b of S.bg.at(x,z))if(S.inP?.(b.p,x,z)){const y=(b.top??S.H(x,z)+8)+1;if(y>h)h=y}return h}
  const under=(x,z)=>{const g=Math.max(S.floor(x,z,st.y),S.H(x,z)),b=roof(x,z);return[Math.max(g,b,S.seaT?(S.H(x,z)<0?umiY(x,z):0):-1e9),b>g]}
  const MZ=suijou({S,scene,snd}),umiY=(x,z)=>S.nami?S.nami.at(x,z,S.riverTime.value+(S.ndt||0))[0]:0 // 波と水しぶきは suijou.js
@@ -72,7 +82,7 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
  return{st,get on(){return st.on},group:G,
   // 乗る。空から来た時（枚の乗り換え・セーブ）は d に高さと速さが入っている
   start(d){
-   Object.assign(st,{haya:0,gear:d&&!d.launch&&!d.water?1:0,keep:0,yuku:null,umi:0,launchRise:0,water:false,launching:false,float:0,foil:0,splash:0,boatSpeed:0})
+   Object.assign(st,{ori:null,tonda:d&&!d.launch&&!d.water?1:0,haya:0,gear:d&&!d.launch&&!d.water?1:0,keep:0,yuku:null,umi:0,launchRise:0,water:false,launching:false,float:0,foil:0,splash:0,boatSpeed:0})
    st.rp3=!!d?.rp3;st.deploy=st.rp3&&!d.launch?1:0;st.folding=false;st.park=false;st.to=null
    if(st.rp3){st.first=false;st.a=0;st.cine=!!d.launch}
    if(d?.launch){
@@ -91,15 +101,15 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
    if(st.rp3&&st.ground){
     fold()
     return false
-   }if(st.ground)return spotOk(st.x,st.z)?(st.on=false,G.visible=true,st.park=true,true):(say('ここには降りられません','水や建物の無い、広い所へ'),false);if(st.land){st.land=false;st.umi=0;return false}st.to=null;st.umi=0;if(clearSea(st.x,st.z)){st.land=true;say("自動着水","水上モードに移行します");return false}if(!spotOk(st.x,st.z)){for(let r=8;r<260&&!st.to;r+=8)for(let k=0;k<20&&!st.to;k++){const X=st.x+Math.cos(k*.314)*r,Z=st.z+Math.sin(k*.314)*r;if(spotOk(X,Z)&&spotOk(X+4,Z)&&spotOk(X-4,Z)&&spotOk(X,Z+4)&&spotOk(X,Z-4)&&Math.abs(S.H(X+3,Z)-S.H(X-3,Z))<1.6&&Math.abs(S.H(X,Z+3)-S.H(X,Z-3))<1.6)st.to=[X,Z]}if(!st.to){say('ここには降りられません','水や建物の無い、広い所へ');return false}}st.land=true;say('自動で着陸します','動かすと取り消せます');return false},
+   }if(st.ground)return spotOk(st.x,st.z)?(st.on=false,G.visible=true,st.park=true,true):(say('ここには降りられません','水や建物の無い、広い所へ'),false);if(st.land){st.land=false;st.umi=0;st.ori=null;return false}st.to=null;st.umi=0;if(clearSea(st.x,st.z)){st.land=true;say("自動着水","水上モードに移行します");return false}if(michiE()){say('道路へ着陸します','「上がる」で取り消し');return false}if(!spotOk(st.x,st.z)){for(let r=8;r<260&&!st.to;r+=8)for(let k=0;k<20&&!st.to;k++){const X=st.x+Math.cos(k*.314)*r,Z=st.z+Math.sin(k*.314)*r;if(spotOk(X,Z)&&spotOk(X+4,Z)&&spotOk(X-4,Z)&&spotOk(X,Z+4)&&spotOk(X,Z-4)&&Math.abs(S.H(X+3,Z)-S.H(X-3,Z))<1.6&&Math.abs(S.H(X,Z+3)-S.H(X,Z-3))<1.6)st.to=[X,Z]}if(!st.to){say('ここには降りられません','水や建物の無い、広い所へ');return false}}st.land=true;say('着陸します','「上がる」で取り消し');return false},
   // 水上モードへ：近い海まで飛んで、自動で着水する
   chaku(box){if(!st.on||st.water)return;const u=umi(st.x,st.z,box);if(!u){say('近くに海がありません','海から500mくらいまで近づくと使えます');return}if(st.ground||st.rpm<.98){st.yuku=u;say('水上モードへ','飛び上がって、海へ降ります');return}st.umi=1;st.to=u[2]?[u[0],u[1]]:null;st.land=true;say('水上モードへ','近くの海へ自動で降ります')},
   umi,michi,ocean,kemuri:(x,y,z,k,v)=>MZ.dust(x,y,z,k,v),
   // 走りながらの変形。車のまま走って、羽根が回りきったら飛び立つ
   hashiri(yuku){if(st.haya>0){st.haya=-1;st.yuku=null;say('ローターを格納します');return}Object.assign(st,{haya:1,rp3:true,yuku:yuku||null,foil:0,water:false,ground:true,folding:false,said:0});if(!st.deploy)st.rpm=st.a=0},
-  stop(nokosu){MZ.stop();st.haya=st.gear=st.keep=st.umi=st.foil=0;st.yuku=null;if(!nokosu)st.rig=st.float=0;st.water=false;st.rp3=st.folding=false;st.deploy=st.rpm=0;if(Z)Z.g.gain.setTargetAtTime(0,snd.ctx.currentTime,.08);st.on=false;st.park=false;G.visible=false},
+  stop(nokosu){MZ.stop();st.ori=null;st.land=false;st.nobo=0;st.haya=st.gear=st.keep=st.umi=st.foil=0;st.yuku=null;if(!nokosu)st.rig=st.float=0;st.water=false;st.rp3=st.folding=false;st.deploy=st.rpm=0;if(Z)Z.g.gain.setTargetAtTime(0,snd.ctx.currentTime,.08);st.on=false;st.park=false;G.visible=false},
   save:()=>({fly:1,water:st.water,boatSpeed:st.boatSpeed,foil:st.foil,rp3:st.rp3,fy:+st.y.toFixed(2),fw:+st.yaw.toFixed(3),vx:+st.vx.toFixed(2),vz:+st.vz.toFixed(2)}),
-  tick(dt,i){S.ndt=dt;st.t+=dt;if(!st.on)MZ.tick();if(!st.on&&i.car&&(st.haya||st.rig>0)){// 車で走っている間の変形：羽根を開く・しまう、水の足をしまう
+  tick(dt,i){I=i;S.ndt=dt;st.t+=dt;if(!st.on)MZ.tick();if(!st.on&&i.car&&(st.haya||st.rig>0)){// 車で走っている間の変形：羽根を開く・しまう、水の足をしまう
     st.float=0;st.ground=true;st.rig=Math.max(0,(st.rig||0)-dt/1.38)
     if(st.haya>0){if(st.deploy<1)st.deploy=Math.min(1,st.deploy+dt/2.1);else st.rpm=Math.min(1,st.rpm+dt*.95)}
     else if(st.haya<0){st.rpm=Math.max(0,st.rpm-dt*1.1);if(!st.rpm){st.a+=(Math.round(st.a/(Math.PI/2))*Math.PI/2-st.a)*Math.min(1,dt*9);st.deploy=Math.max(0,st.deploy-dt/2.1);if(!st.deploy)st.haya=0}}
@@ -123,10 +133,13 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
     else if(st.deploy<1)st.deploy=Math.min(1,st.deploy+dt/3.1)
     else st.rpm=Math.min(1,st.rpm+dt*.66)
    }else st.rpm=Math.min(1,st.rpm+dt*.42)
-   if(!st.folding)st.a=((st.a||0)+st.rpm*31*dt)%(Math.PI*2);if(st.land&&i.f+i.up>.2){st.land=false;st.umi=0}
+   if(!st.folding)st.a=((st.a||0)+st.rpm*31*dt)%(Math.PI*2);if(st.land&&i.up>.2&&st.agl>2){st.land=false;st.umi=0;st.ori=null}
+   if(st.agl>5)st.tonda=1
+   // 道路の近くまで下げると、自動で道へ降りて走り出す
+   if(st.tonda&&!st.water&&!st.land&&!st.yuku&&st.launchRise<=0&&i.up<.1&&(i.dn>.2&&st.agl<15||st.agl<3)&&!S.inB(st.x,st.z)&&S.roadD(st.x,st.z)<6)michiE(true)
    if(st.yuku&&!st.water&&st.rpm>=.98){st.launchRise=Math.max(st.launchRise,1.15);st.to=st.yuku.slice(0,2);st.yuku=null;st.umi=1;st.land=true}
    // タイヤ：飛び上がったらしまい、降りる時は地面に着く前に出す
-   {const dasu=st.water||st.ground||!(st.umi&&st.land)&&(st.agl<Math.max(4,-st.vy*1.5)&&st.vy<=.3);st.gear=cl(st.gear+(dasu?-dt/1.05:st.agl>1.3?dt/1.3:0),0,1)}
+   {const dasu=st.water||st.ground||!(st.umi&&st.land)&&(!!st.ori||st.agl<Math.max(4,-st.vy*1.5)&&st.vy<=.3);st.gear=cl(st.gear+(dasu?-dt/1.05:st.agl>1.3?dt/1.3:0),0,1)}
    if(st.water){
     const u0=S.H(st.x,st.z);i.asa=u0>-2.4;st.nagasa=(st.nagasa||0)+dt
     MZ.step(st,dt,i,false,michi,say)
@@ -139,15 +152,18 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
    const above=clearSea(st.x,st.z)
    st.float=cl(st.float+dt*(above&&st.y<13?1.75:-1.4),0,1)
    const live=st.folding?0:cl((st.rpm-.7)/.3,0,1),top=BOOST,f=[-Math.sin(st.yaw),-Math.cos(st.yaw)],r=[-f[1],f[0]];let vf=st.vx*f[0]+st.vz*f[1],vs=st.vx*r[0]+st.vz*r[1];const[g,onRoof]=under(st.x,st.z);st.agl=st.y-g;
-   let want=st.land?0:Math.sign(i.f)*Math.abs(i.f)**1.35*(i.f>0?top:16),up=st.land?(st.to&&Math.hypot(st.to[0]-st.x,st.to[1]-st.z)>2.5?(st.umi?(st.agl<26&&!clearSea(st.x,st.z)?9:st.agl>48?-9:0):st.agl<22?3:st.agl>40?-6:0):-cl(st.agl*.55,.7,11)):(i.up*22-i.dn*20);if(st.keep>0){st.keep-=dt;if(Math.abs(i.f)<.15&&!st.land)want=Math.max(want,st.keepV)}if(st.ground){want=0;if(up<0)up=0}
+   let want=st.land?0:Math.sign(i.f)*Math.abs(i.f)**1.35*(i.f>0?top:16),up=st.land?(st.to&&Math.hypot(st.to[0]-st.x,st.to[1]-st.z)>2.5?(st.umi?(st.agl<26&&!clearSea(st.x,st.z)?9:st.agl>48?-9:0):st.agl<22?3:st.agl>40?-6:0):-cl(st.agl*(st.umi?.7:1.3),1.2,st.umi?15:22)):(i.up*22-i.dn*20);if(st.keep>0){st.keep-=dt;if(Math.abs(i.f)<.15&&!st.land)want=Math.max(want,st.keepV)}if(st.ground){want=0;if(up<0)up=0}
    if(st.launchRise>0){up=8;st.launchRise=Math.max(0,st.launchRise-dt)}
    if(above&&st.y<9&&up<0)up=Math.max(up,-Math.max(1,st.y*.8))
    vf+=cl((want-vf)*(want?1:1.1),-20,17)*dt*live;vs-=vs*Math.min(1,dt*1.5);st.vy+=(up*live-st.vy)*Math.min(1,dt*1.9);st.yr+=(-i.x*(1.25-.55*Math.min(1,Math.abs(vf)/TOP))*live*(st.ground?0:1)-st.yr)*Math.min(1,dt*2.8);const oy=st.yaw;st.yaw+=st.yr*dt;
    // 曲がる時は少し外へ流れる
-   const nf=[-Math.sin(st.yaw),-Math.cos(st.yaw)],nr=[-nf[1],nf[0]];vs+=st.yr*vf*dt*.45;st.vx=nf[0]*vf+nr[0]*vs;st.vz=nf[1]*vf+nr[1]*vs;if(st.land&&st.to){const dx=st.to[0]-st.x,dz=st.to[1]-st.z,D=Math.hypot(dx,dz),v=st.umi?Math.min(st.agl<14&&!clearSea(st.x,st.z)?5:44,D*.55):Math.min(16,D*.55),k=Math.min(1,dt*1.8);st.vx+=(dx/(D||1)*v-st.vx)*k;st.vz+=(dz/(D||1)*v-st.vz)*k;if(st.umi&&D>14){const a=Math.atan2(-dx,-dz)-st.yaw;st.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*1.6)}if(D<(st.umi?3:.7))st.to=null}// 地図の端：近づくほどゆっくりにして、手前で止める。外にいたら中へ戻す
+   const nf=[-Math.sin(st.yaw),-Math.cos(st.yaw)],nr=[-nf[1],nf[0]];vs+=st.yr*vf*dt*.45;st.vx=nf[0]*vf+nr[0]*vs;st.vz=nf[1]*vf+nr[1]*vs;if(st.land&&st.to){const dx=st.to[0]-st.x,dz=st.to[1]-st.z,D=Math.hypot(dx,dz),v=st.umi?Math.min(st.agl<14&&!clearSea(st.x,st.z)?5:44,D*.55):Math.min(16,D*.55),k=Math.min(1,dt*1.8);st.vx+=(dx/(D||1)*v-st.vx)*k;st.vz+=(dz/(D||1)*v-st.vz)*k;if(st.umi&&D>14){const a=Math.atan2(-dx,-dz)-st.yaw;st.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*1.6)}if(D<(st.umi?3:.7))st.to=null}if(st.ori)orite(dt);if(st.nobo>0){st.nobo-=dt;st.vy+=(17-st.vy)*Math.min(1,dt*7);const q=1-Math.min(1,dt*5);st.vx*=q;st.vz*=q;if(st.ori&&st.nose&&st.oriT>.5){st.nose=false}}// 地図の端：近づくほどゆっくりにして、手前で止める。外にいたら中へ戻す
    if(i.box&&!st.land){const[a,b,c,d]=i.box,ux=st.vx,uz=st.vz;st.vx=cl(st.vx,(a-st.x)*.6,(c-st.x)*.6);st.vz=cl(st.vz,(b-st.z)*.6,(d-st.z)*.6);if(Math.hypot(ux-st.vx,uz-st.vz)>2)i.edge?.()}
    const ox=st.x,oz=st.z;st.x+=st.vx*dt;st.z+=st.vz*dt;st.y=Math.min(st.y+st.vy*dt,1800);
-   const[g2,r2]=under(st.x,st.z);if(st.y<g2+.02){const up2=g2-st.y;if(up2>2.5&&r2||up2>9){st.x=ox;st.z=oz;st.vx*=-.15;st.vz*=-.15;st.vy=Math.max(st.vy,3);i.hit?.(9)}else{st.y=g2+.02;if(st.vy<-3&&!above)i.hit?.(-st.vy);st.vy=Math.max(0,st.vy);const k=Math.hypot(st.vx,st.vz);if(k>7){st.vy=Math.max(3,up2/dt*.5>14?14:3)}else{const q=Math.max(0,1-dt*5);st.vx*=q;st.vz*=q}}}
+   const[g2,r2]=under(st.x,st.z)
+   // 地面に着いた：そのまま車で走り出す
+   if(st.tonda&&st.rp3&&!r2&&st.vy<=.5&&st.launchRise<=0&&!st.umi&&st.y<g2+.3&&g2-st.y<2&&(st.ori||st.land||i.dn>.2||Math.hypot(st.vx,st.vz)<4)&&!S.inB(st.x,st.z)&&!wet(st.x,st.z)){st.y=Math.max(st.y,g2);st.ori=null;i.oriru();return}
+   if(st.y<g2+.02){const up2=g2-st.y;if(up2>2.5&&r2||up2>9){st.x=ox;st.z=oz;st.vx*=-.15;st.vz*=-.15;st.vy=Math.max(st.vy,3);if(st.land)st.nobo=1.1/* 高い建物は、上へ越えて行く */;i.hit?.(9)}else{st.y=g2+.02;if(st.vy<-3&&!above)i.hit?.(-st.vy);st.vy=Math.max(0,st.vy);const k=Math.hypot(st.vx,st.vz);if(k>7){st.vy=Math.max(3,up2/dt*.5>14?14:3)}else{const q=Math.max(0,1-dt*5);st.vx*=q;st.vz*=q}}}
    st.agl=st.y-g2;const w=st.ground;st.ground=st.agl<.12&&st.vy<=.4&&Math.hypot(st.vx,st.vz)<3&&!r2;if(st.rp3&&!st.folding&&st.agl<.12&&st.vy<=.4&&clearSea(st.x,st.z)){
     st.water=st.ground=true;st.float=1;st.splash=130;st.boatSpeed=-(st.vx*Math.sin(st.yaw)+st.vz*Math.cos(st.yaw));st.launchRise=0;fold()
    }else if(st.ground&&!w){i.hit?.(4)}if(st.water)st.umi=st.nagasa=0;if(st.ground&&st.land&&!st.water){st.land=false;st.umi=0;i.done?.()}

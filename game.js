@@ -67,7 +67,7 @@ function folded(){
 function tobu2(){
  const s=SK.st,y=s.yuku,a=s.a,v=Math.max(0,C.v),f=[-Math.sin(C.yaw),-Math.cos(C.yaw)],pit=C.pit,rol=C.rol+(C.ban||0);s.rig=0
  if(!SK.start({rp3:true,launch:true,x:C.x,y:C.y,z:C.z,yaw:C.yaw}))return
- Object.assign(s,{deploy:1,rpm:1,a,ground:false,cine:false,vy:4,launchRise:1.05,keepV:v,keep:v>2?2.6:0,vx:f[0]*C.v-f[1]*(C.vs||0),vz:f[1]*C.v+f[0]*(C.vs||0),cy:cy.yaw,cp:cy.pit,idle:1,pit,rol,ky:C.y,yuku:y})
+ Object.assign(s,{deploy:1,rpm:1,a,ground:false,cine:false,vy:4,launchRise:1.5,keepV:v,keep:v>2?2.6:0,vx:f[0]*C.v-f[1]*(C.vs||0),vz:f[1]*C.v+f[0]*(C.vs||0),cy:cy.yaw,cp:cy.pit,idle:1,pit,rol,ky:C.y,yuku:y})
  sora1();if(!y)say('離陸',pad.on?'左スティックで前へ、右トリガーで上昇':mobile?'左の丸で前へ、「上がる」で上昇':'W で前へ、スペースで上昇')
 }
 // 車から空・水へ移る時の後始末。y＝押しているキーも忘れる
@@ -85,6 +85,14 @@ function agaru(){
 const sm01=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 // 水の上も車と同じ：アクセルで進み、ブレーキで止まる（止まってからはバック）
 const suiko=()=>{const ky=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0),g=Math.max(inp.gas,pad.gas,ky<0?1:0),b=Math.max(inp.brk,pad.brk,ky>0?1:0);return b>.05?-b:g}
+// 飛行から道路へ：速さを残したまま車にもどり、羽根は走りながらしまう
+function oriru(){
+ const s=SK.st,{deploy,rpm,a}=s,f=[-Math.sin(s.yaw),-Math.cos(s.yaw)]
+ Object.assign(C,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,v:cl(s.vx*f[0]+s.vz*f[1],-4,drive.limit/3.6),vs:cl((-s.vx*f[1]+s.vz*f[0])*.35,-3,3),pit:s.pit*.5,rol:s.rol*.5,st:0,ban:0,dr:0,umiT:.9})
+ cy.yaw=s.cy;cy.pit=cl(s.cp,.08,.4);cy.idle=1;SK.stop(true);Object.assign(s,{rp3:true,deploy,rpm,a,haya:-1})
+ P.fly=false;P.car=true;body.classList.remove('fly');body.classList.add('car');pedalOff();shotFrom();pad.hit(5);snd.impact(2.5);guide?.tick(0,true);say('走行モード','ローターは走りながらしまいます')
+}
+const michiN=(x,z)=>{let n=nearRoad(x,z,4);if(!n||n.d>170)n=nearRoad(x,z,5)||n;if(!n)return null;const{r}=n;return{r,x:n.x,z:n.z,u:n.u,v:n.v,d:n.d,o:r.o,lane:-(r.o?(r.l>1?r.w/4:0):Math.min(r.w/4,3))}}
 function mizu(){if(!SK||C.doorTime||noru().on)return;if(P.fly)return SK.chaku(hako());if(!P.car)return say('車に乗ってから使えます');const u=SK.umi(C.x,C.z,hako());if(!u)return say('近くに海がありません','海から500mくらいまで近づくと使えます');soar(u)}
 function soar(yuku){if(!Array.isArray(yuku))yuku=null;if(!SK||P.fly||C.doorTime||noru().on)return;if(P.car){if(SK.st.haya||Math.hypot(C.v,C.vs||0)>.3&&!C.leave){if(!SK.st.haya)say(yuku?'水上モードへ':'飛行モードへ',yuku?'走りながらローターを展開して、海へ降ります':'走りながらローターを展開します');SK.hashiri(yuku);return}
  if(C.mode.want||C.mode.camp||C.mode.robot)return say('先に車へ戻してください')
@@ -127,7 +135,7 @@ function traffic(dt,t){const F=P.car?C:P;for(const c of tc){if(!c.on){if(rnd()<.
  // 後ろに並んだ車がカメラをふさぐ時は、その車だけ映さない
  const vx=cam.position.x-C.x,vz=cam.position.z-C.z,vl=Math.hypot(vx,vz)||1,inWay=c=>{if(!P.car||first)return false;const x=c.x-C.x,z=c.z-C.z,a=(x*vx+z*vz)/vl,b=c.t==='bus'?6.5:3.2;return a>1.5&&a<vl+b&&Math.abs(x*vz-z*vx)/vl<2.1};
  CAR.begin();for(const c of tc)if(c.on&&c.x!==undefined&&!inWay(c)){c.sp=(c.sp||0)+c.v*dt/CAR.K[c.t].r;CAR.car(c.t,c.x,(c.hy=S.floor(c.x,c.z,S.roads[c.ri].t||S.roads[c.ri].ry?S.roads[c.ri].yf(S.roads[c.ri].L[c.k]+c.s*c.dir):S.roads[c.ri].fly?undefined:S.H(c.x,c.z)))+.04,c.z,c.yaw,c.col,want0(c),Math.hypot(c.x-cam.position.x,c.z-cam.position.z),-c.sp,0,c.id+1,...lean(c,dt))}
- if(C.doorTime||nr?.on||!(P.car&&first)){me.updateMatrixWorld();CAR.own(MYC,me.matrixWorld,'#80132e',P.car?(C.v<-.12?3:C.br?2:1):0,-C.sp,-C.st,C.doorAngle,C.openings,SK&&(P.fly&&SK.st.rp3||P.car&&(SK.st.haya||SK.st.deploy>0||SK.st.rig>0))?SK.st:null,C.mode)}CAR.end()}
+ if(C.doorTime||nr?.on||!(P.car&&first)){me.updateMatrixWorld();CAR.own(MYC,me.matrixWorld,'#80132e',P.car?(C.v<-.12?3:C.br?2:1):0,-C.sp,-C.st,C.doorAngle,C.openings,SK&&(P.fly&&SK.st.rp3||!P.fly&&(SK.st.haya||SK.st.deploy>0||SK.st.rig>0))?SK.st:null,C.mode)}CAR.end()}
 const MYC='rp3',want0=c=>c.brk?2:1;let CAR;
 // ---- 電車
 function chain(k,re,near){const E=S.rails.filter(r=>r.k===k&&r.p.length>1&&(!re||re.test(r.n))).map(r=>({p:r.p.map((q,i)=>[q[0],q[1],r.y[i]])}));const K=q=>q[0].toFixed(0)+','+q[1].toFixed(0),m=new Map();E.forEach((e,i)=>{for(const s of[0,1]){const q=K(s?e.p.at(-1):e.p[0]);(m.get(q)||m.set(q,[]).get(q)).push([i,s])}});let best=[],bl=0;E.forEach((e0,i0)=>{for(const s0 of[0,1]){{const q=s0?e0.p.at(-1):e0.p[0];if(m.get(K(q)).length>1||near&&Math.hypot(q[0]-near[0],q[1]-near[1])>90)continue}const used=new Set();let i=i0,s=s0,out=[],L=0;for(;;){used.add(i);const p=s?E[i].p.slice().reverse():E[i].p;for(const q of p){if(out.length)L+=Math.hypot(q[0]-out.at(-1)[0],q[1]-out.at(-1)[1]);out.push(q)}const a=out.at(-3)||out[0],b=out.at(-1);let nx=null,bd=.55;for(const[j,t]of m.get(K(b))||[]){if(used.has(j))continue;const q=t?E[j].p.at(-2):E[j].p[1],l1=Math.hypot(b[0]-a[0],b[1]-a[1])||1,l2=Math.hypot(q[0]-b[0],q[1]-b[1])||1,d=((b[0]-a[0])*(q[0]-b[0])+(b[1]-a[1])*(q[1]-b[1]))/l1/l2;if(d>bd){bd=d;nx=[j,t]}}if(!nx)break;[i,s]=nx}if(L>bl){bl=L;best=out}}});const L=[0];for(let i=1;i<best.length;i++)L.push(L[i-1]+Math.hypot(best[i][0]-best[i-1][0],best[i][1]-best[i-1][1]));return{p:best,L,len:bl}}
@@ -282,7 +290,7 @@ const updateDoors=doorControls(P,C,()=>busy0()||AN?.on||!!SK?.st.haya,kind=>{
  }
  return true
 });const busy0=()=>C.doorTime||noru().on;let AN=null;function step(dt,t){const nb=noru().on;if(nb){const w=nr.walking;nr.tick(dt);if(w&&!nr.walking&&nr.on)shotFrom();if(!nr.on)shotFrom()}else swing(C,dt);const doorsActive=updateDoors(dt),busy=C.doorTime||nr.on;const kx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),ky=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0);const rd=AN?.on?0:1,mx=cl(inp.mx+kx+pad.mx,-1,1)*rd,my=cl(inp.my+ky+pad.my,-1,1)*rd;if(P.car||P.fly)P.air=P.pre=0;AN?.tick(dt,P.x,P.z,!P.car&&!P.fly&&!busy0(),pad.on?pad.name(1):'G');
- SK?.tick(dt,{box:hako(),edge:hashi,x:mx,f:P.fly&&SK.st.water?suiko():pad.on&&pad.fly?-pad.fly[1]+-ky:-my,up:Math.max(key.Space?1:0,pad.fly?.[2]||0),dn:Math.max(key.ShiftLeft||key.ShiftRight?1:0,pad.fly?.[3]||0),car:P.car&&!noru().on?C:null,tobu:tobu2,agaru,hit:v=>{pad.hit(v);snd.impact(v)},done:()=>ride(),folded});
+ SK?.tick(dt,{box:hako(),edge:hashi,x:mx,f:P.fly&&SK.st.water?suiko():pad.on&&pad.fly?-pad.fly[1]+-ky:-my,up:Math.max(key.Space?1:0,pad.fly?.[2]||0),dn:Math.max(key.ShiftLeft||key.ShiftRight?1:0,pad.fly?.[3]||0),car:P.fly?null:C,road:michiN,oriru,tobu:tobu2,agaru,hit:v=>{pad.hit(v);snd.impact(v)},done:()=>ride(),folded});
  {const w=!!(P.fly&&SK?.st.water);if(w!==suiW){suiW=w;body.classList.toggle('mizu',w);if(!w&&!P.car)pedalOff()}}if(P.fly){if(SK.st.rp3){const s=SK.st;
  const goal=s.float||0
  s.rig=cl((s.rig??(s.water?1:0))+cl(goal-(s.rig??(s.water?1:0)),-dt/1.38,dt/1.65),0,1)

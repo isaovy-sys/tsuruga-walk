@@ -9,7 +9,7 @@ export function doorControls(P,C,blocked,outside,say,room){
  const can=()=>!P.fly&&(P.car||Math.hypot(P.x-C.x,P.z-C.z)<6)&&!blocked()&&!C.leave&&Math.hypot(C.v,C.vs||0)<.08
  function close(){mode.want="";for(const k of keys)target[k]=0}
  function choose(kind){
-  if(!can()){if(P.car&&Math.hypot(C.v,C.vs||0)>=.08)say('車を止めてから変形してください');return}
+  if(!can()){if(P.car&&Math.hypot(C.v,C.vs||0)>=.08)say('車を止めてから変形してください');else if(P.car&&blocked())say('少し待ってください','ローターやドアをしまっています');return}
   if(mode.want===kind){close();menu.hidden=true;return}
   if(mode.want||mode.camp||mode.robot)return say('先に装備を収納してください')
   if(kind==='robot'&&!P.car)return say('乗車してから変形してください')
