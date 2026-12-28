@@ -62,7 +62,7 @@ void walk(inout vec3 p,inout vec3 n){float ph=aw.x,on=aw.y;for(int i=0;i<2;i++){
  const town=(x,z)=>Math.hypot(x+300,z)<620?1:.34,sideO=r=>r.c<=2?r.w/2+1.25:r.c===8?r.w*.22:r.w/2+.68;
  // 自動車専用の区間には生成せず、平行な側道も含め毎歩の実位置をチェックする。
  const safe=(x,z)=>!S.rg.at(x,z).some(s=>s.r.c<8&&S.near(s,x,z)[0]<s.r.w/2+(s.r.c<=2?.52:.2))&&!S.inB(x,z);
- const pedestrian=r=>r.c>0&&!r.m&&!r.ry&&r.c!==7&&!r.b;
+ const pedestrian=r=>r.c>0&&!r.rn&&!r.m&&!r.ry&&r.c!==7&&!r.b;
  const plazas=S.plazaWalk.filter(([x,z,a,b])=>{
   for(let j=0;j<=40;j++){
    const u=x+(a-x)*j/40,v=z+(b-z)*j/40

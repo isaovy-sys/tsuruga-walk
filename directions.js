@@ -27,7 +27,7 @@ export function router(S,walks){
  while(todo.length){const i=todo.pop();if(i<0||joined.has(i))continue;joined.add(i);
   for(const e of adj[i])if(allow(e.r,false))todo.push(e.a===i?e.b:e.a)
  }
- const cost=(r,car)=>car?r.m?.6:[.8,.86,.91,.96,1.04,1.18,1.32,1.75][r.c]:r.c===9?.83:r.eight?1.8:1;
+ const cost=(r,car)=>r.rn?car?2.4:1.15:car?r.m?.6:[.8,.86,.91,.96,1.04,1.18,1.32,1.75][r.c]:r.c===9?.83:r.eight?1.8:1;
  // 優先度付きキュー
  function solve(F,p,car){
   const dist=new Float64Array(points.length).fill(Infinity),from=[],queue=[],end=new Map();

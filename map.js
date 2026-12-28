@@ -22,7 +22,7 @@ export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
    g.save();g.globalAlpha=.4;g.drawImage(img(),X0,Z0,X1-X0,Z1-Z0);g.restore();
    g.fillStyle='#8fc0e6';for(const q of S.water){if(q.bx[2]<x0||q.bx[0]>x1||q.bx[3]<z0||q.bx[1]>z1)continue;g.beginPath();q.p.forEach(e=>g.lineTo(e[0],e[1]));g.fill()}
    g.lineCap=g.lineJoin='round';const vis=roads.filter(q=>q.x>x0&&q.a<x1&&q.z>z0&&q.b<z1);
-   for(const pass of[0,1])for(const{r}of vis){g.strokeStyle=pass?(r.m?'#5fae7d':r.c<=1?'#ffcf5c':r.c<=3?'#fff0a8':'#fff'):'#a9aca4';g.lineWidth=r.w+(pass?0:1.6);g.beginPath();r.p.forEach(q=>g.lineTo(q[0],q[1]));if(r.t&&r.c<=5){g.save();g.lineCap='butt';if(pass){g.strokeStyle='rgba(255,255,255,.82)';g.lineWidth=Math.max(3,r.w-1)}else{g.setLineDash([16,11]);g.strokeStyle='#6f7680';g.lineWidth=r.w+8}g.stroke();g.restore()}else g.stroke()}
+   for(const pass of[0,1])for(const{r}of vis){g.strokeStyle=pass?(r.m?'#5fae7d':r.c<=1?'#ffcf5c':r.c<=3?'#fff0a8':r.rn===2?'#efe6d2':'#fff'):r.rn?'#c0b89f':'#a9aca4';g.lineWidth=r.w+(pass?0:1.6);g.beginPath();r.p.forEach(q=>g.lineTo(q[0],q[1]));if(r.t&&r.c<=5){g.save();g.lineCap='butt';if(pass){g.strokeStyle='rgba(255,255,255,.82)';g.lineWidth=Math.max(3,r.w-1)}else{g.setLineDash([16,11]);g.strokeStyle='#6f7680';g.lineWidth=r.w+8}g.stroke();g.restore()}else g.stroke()}
    g.fillStyle='#d3cfc4';g.strokeStyle='#a7a294';g.lineWidth=1.6/s;for(const[,d]of see(x0,x1,z0,z1))if(d){g.fill(d.b);g.stroke(d.b)}
    for(const r of S.rails){g.setLineDash(r.f===2?[14,14]:[]);g.beginPath();r.p.forEach(q=>g.lineTo(q[0],q[1]));g.lineWidth=r.k===2?6:2.4;g.strokeStyle=r.k===2?'#2c62b5':r.k?'#555':'#d06a3a';g.stroke()}g.setLineDash([]);
   }
