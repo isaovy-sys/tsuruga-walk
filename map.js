@@ -1,5 +1,5 @@
 // 地図画面：2本指・ホイール・ボタンで拡大、指で移動。近づくと建物の形と道の名前、お店の名前が出る
-import {mai,mise,chunk} from './mai.js';import {which} from './chain.js';import {currentChunk} from './tenants.js';import {KIND} from './store.js';import {chizu} from './chizu.js';
+import {mai,mise,chunk} from './mai.js';import {which} from './chain.js';import {currentChunk} from './tenants.js';import {KIND} from './store.js';import {chizu} from './chizu.js';import {paint as kaku,hit,namaeLoad,dai as DAI} from './namae.js';import {machi} from './mai.js';
 const $=s=>document.getElementById(s),cl=(v,a,b)=>v<a?a:v>b?b:v;
 const CC=['#c2410c','#c2410c','#86308f','#c81e1e','#8a5a1c','#1d4f8f','#b0301a','#6b4423','#b45309','#0f7a4d','#a8557a','#5b5f97','#5b5f97','#4a6272','#1a6fa8','#4a6272'];
 export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
@@ -10,6 +10,7 @@ export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
  const cells=new Map();function cell(i){let e=cells.get(i);if(e){cells.delete(i);cells.set(i,e);return e.d}e={d:null};cells.set(i,e);if(cells.size>24)cells.delete(cells.keys().next().value);
   fetch(`${mai.base}c/${i}.json`).then(r=>r.json()).then(d=>mai.home?currentChunk(d):chunk(d,which,i)).then(d=>{const b=new Path2D();for(const[p,,ty]of d.b){if(ty===7)continue;b.moveTo(p[0]/10,p[1]/10);for(let k=2;k<p.length;k+=2)b.lineTo(p[k]/10,p[k+1]/10);b.closePath()}const seen=new Set();e.d={b,sg:d.sg.filter(q=>{if(!q[0])return false;const k=q[0]+Math.round(q[1]/12)+','+Math.round(q[2]/12);return !seen.has(k)&&seen.add(k)})};if(shown)ask()}).catch(()=>cells.delete(i));return null}
  const roads=S.roads.map(r=>{let a=1e9,b=1e9,x=-1e9,z=-1e9,l=0;r.p.forEach((q,i)=>{a=Math.min(a,q[0]);b=Math.min(b,q[1]);x=Math.max(x,q[0]);z=Math.max(z,q[1]);if(i)l+=Math.hypot(q[0]-r.p[i-1][0],q[1]-r.p[i-1][1])});return{r,a,b,x,z,l}}).sort((p,q)=>q.r.c-p.r.c);
+ namaeLoad().then(()=>{if(shown)ask()});
  const X=x=>w/2+(x-cx)*s,Z=z=>h/2+(z-cz)*s,ask=()=>{if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}};
  const full=()=>W.on&&box.classList.contains('full');
  function keep(){if(full()){const[a,b,c,d]=W.gx();s=cl(s,Math.min(w/(c-a),h/(d-b))*.95,9);cx=cl(cx,a,c);cz=cl(cz,b,d);return}s=cl(s,fit*.8,9);cx=cl(cx,X0,X1);cz=cl(cz,Z0,Z1)}
@@ -28,12 +29,20 @@ export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
   }
   g.restore();const used=[];const room=(x,y,W,HH)=>{if(used.some(q=>Math.abs(q[0]-x)<(q[2]+W)/2&&Math.abs(q[1]-y)<(q[3]+HH)/2))return false;used.push([x,y,W,HH]);return true};
   const F=me();used.push([X(F.x),Z(F.z),50,50]);
-  if(wide){W.marks(g,X,Z,s,w,h,room,text)}else D.pl.forEach((p,i)=>{if(!guide().visible(p))return;const x=X(p[1]),y=Z(p[2]);if(x<-40||y<-40||x>w+40||y>h+40)return;used.push([x,y,32,32]);g.fillStyle=found[p[0]]?'#e0a400':'#d2322a';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(x,y,15,0,7);g.stroke();g.fill();g.fillStyle='#fff';g.font='700 18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,x,y+1);if(s>.55&&room(x,y+32,p[0].length*22,28))text(p[0],x,y+32,22,'#8a1c17')});
+  const HERE=machi.at(F.x,F.z)?.n,chip=HERE?'いまここ　'+HERE:'いまここ',fx=X(F.x),fy=Z(F.z)-50;g.font='700 24px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';const CW=g.measureText(chip).width+28;used.push([fx,fy,CW+8,46]);
+  const onaji=(n,x,z,k)=>k===0?false:s>2.1&&near&&(k===5||k===13)||!wide&&D.pl.some(p=>p[0]===n||Math.abs(p[1]-x)<45&&Math.abs(p[2]-z)<45),NB=wide?[x0,x1,z0,z1]:[Math.max(x0,X0),Math.min(x1,X1),Math.max(z0,Z0),Math.min(z1,Z1)];// 代表する名所は大きく星の印、そのほかは小さい丸
+  const PR=p=>DAI(p)?s<.3?13:20:s<.3?5:11;if(!wide)D.pl.forEach((p,i)=>{if(guide().visible(p))used.push([X(p[1]),Z(p[2]),PR(p,i)*2,PR(p,i)*2])});
+  kaku(g,X,Z,s,w,h,NB,room,text,onaji,2);
+  if(wide){W.marks(g,X,Z,s,w,h,room,text)}else for(const big of[1,0])D.pl.forEach((p,i)=>{if(!guide().visible(p)||DAI(p,i)!==!!big)return;const x=X(p[1]),y=Z(p[2]),R=PR(p,i);if(x<-40||y<-40||x>w+40||y>h+40)return;g.fillStyle=found[p[0]]?'#e0a400':'#d2322a';g.strokeStyle='#fff';g.lineWidth=big?5:3;g.beginPath();g.arc(x,y,R,0,7);g.stroke();g.fill();if(big){g.fillStyle='#fff';g.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=R*(k%2?.3:.72);g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()}const F=big?s<.3?22:28:20;if((big?s>.13:s>.55)&&room(x,y+R+F*.75,p[0].length*F+6,F+6))text(p[0],x,y+R+F*.75,F,big?'#a31212':'#8a3a30')});
+  // 町名・駅・大きな施設 → 道の名前 → そのほかの施設。番号の印がある名所とは重ねない
+  kaku(g,X,Z,s,w,h,NB,room,text,onaji,0);
   if(s>.42){const done=new Map();for(const{r,a,b,x,z,l}of roads){if(!r.n||x<x0||a>x1||z<z0||b>z1||l*s<150||r.c>(s>1.6?7:s>.8?4:2))continue;const q=r.p[r.p.length>>1],px=X(q[0]),py=Z(q[1]);if(px<60||py<20||px>w-60||py>h-20)continue;const o=done.get(r.n);if(o&&o.some(e=>Math.hypot(e[0]-px,e[1]-py)<520))continue;if(!room(px,py,r.n.length*21,30))continue;(o||done.set(r.n,[]).get(r.n)).push([px,py]);text(r.n,px,py,20,'#5b4a12')}}
+  kaku(g,X,Z,s,w,h,NB,room,text,onaji,1);
   if(s>2.1)for(const[,d]of see(x0,x1,z0,z1))if(d)for(const q of d.sg){const x=X(q[1]),y=Z(q[2]);if(x<0||y<0||x>w||y>h)continue;const k=kinds?.get(q[1]+','+q[2]+','+q[8]);g.fillStyle=k===undefined?'#6b7280':CC[k];g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,8,0,7);g.stroke();g.fill();if(room(x,y-22,q[0].length*20,26))text(q[0],x,y-22,20,k===undefined?'#4b5563':CC[k])}
   guide().paint(g,X,Z);
   if(pick&&!wide){const x=X(pick[1]),y=Z(pick[2]);g.fillStyle='#0f7a4d';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x-34,y-36,x-20,y-64,x,y-64);g.bezierCurveTo(x+20,y-64,x+34,y-36,x,y);g.stroke();g.fill();g.fillStyle='#fff';g.beginPath();g.arc(x,y-42,8,0,7);g.fill()}
   g.save();g.translate(X(F.x),Z(F.z));g.rotate(-(P.car?C.yaw:P.yaw));g.fillStyle='#124a9c';g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.moveTo(0,-24);g.lineTo(16,18);g.lineTo(0,9);g.lineTo(-16,18);g.closePath();g.stroke();g.fill();g.restore();
+  g.fillStyle='#124a9c';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.roundRect(fx-CW/2,fy-19,CW,38,10);g.stroke();g.fill();g.fillStyle='#fff';g.font='700 24px "Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(chip,fx,fy+1);
   const m=[2000,1000,500,200,100,50,20].find(v=>v*s<w*.26)||10,L=m*s;g.fillStyle='#ffffffd8';g.fillRect(10,h-50,L+28,42);g.strokeStyle='#22344e';g.lineWidth=4;g.beginPath();g.moveTo(24,h-26);g.lineTo(24,h-18);g.lineTo(24+L,h-18);g.lineTo(24+L,h-26);g.stroke();g.font='700 18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#22344e';g.fillText(m>=1000?m/1000+'km':m+'m',24+L/2,h-36)}
  function see(x0,x1,z0,z1){const o=[];for(let i=Math.max(0,Math.floor((x0-X0)/400));i<=Math.min(15,Math.floor((x1-X0)/400));i++)for(let j=Math.max(0,Math.floor((z0-Z0)/400));j<=Math.min(16,Math.floor((z1-Z0)/400));j++)o.push([i*17+j,cell(i*17+j)]);return o}
  function zoom(k,px=w/2,py=h/2){const x=cx+(px-w/2)/s,z=cz+(py-h/2)/s;s=cl(s*k,full()?.012:fit*.8,9);cx=x-(px-w/2)/s;cz=z-(py-h/2)/s;ask()}
@@ -47,9 +56,10 @@ export function mapView({S,D,P,C,X0,Z0,X1,Z1,MS,img,guide,found,fast}){
  const W=chizu({box,found,guide,ask,far:p=>far(p),me,fast:p=>fast(p),go:p=>{if(!p){choose(null);return}const i=D.pl.findIndex(q=>q[0]===p[0]&&Math.hypot(q[1]-p[1],q[2]-p[2])<80);if(guide().go(i>=0?i:p,false,true)){choose(p,far(p)+'　ナビ中（もう一度選ぶと終わり）');W.say(p[0]+' へナビを始めました')}else W.say('そこまでの道が見つかりません')}});
  // その範囲がちょうど入る大きさにする（左の一覧の幅をよける）
  W.view=(a,b,c,d)=>{size();const P=500,W2=w-P;s=cl(Math.min((W2-260)/Math.max(900,c-a),(h-330)/Math.max(900,d-b)),.03,1.1);cx=(a+c)/2-P/2/s;cz=(b+d)/2+20/s;keep();ask()};W.css=(x,z)=>[X(x)/2,Z(z)/2];
- function tap(px,py){const x=cx+(px-w/2)/s,z=cz+(py-h/2)/s;if(full()){let q0=null,m=44/s;if(s>2.1)for(const[,d]of see(x,x,z,z))if(d)for(const q of d.sg){const e=Math.hypot(q[1]-x,q[2]-z);if(e<m){m=e;const k=kinds?.get(q[1]+','+q[2]+','+q[8]);q0=[q[0],q[1]+q[3]*2.5,q[2]+q[4]*2.5,k===undefined?'建物':KIND[k][0]]}}W.tap(px,py,q0,X,Z);return}if(pick&&Math.hypot(X(pick[1])-px,Z(pick[2])-py)<34)return off();let b=null,m=44/s,sub='';
+ function tap(px,py){const x=cx+(px-w/2)/s,z=cz+(py-h/2)/s;if(full()){let q0=null,m=44/s;if(s>2.1)for(const[,d]of see(x,x,z,z))if(d)for(const q of d.sg){const e=Math.hypot(q[1]-x,q[2]-z);if(e<m){m=e;const k=kinds?.get(q[1]+','+q[2]+','+q[8]);q0=[q[0],q[1]+q[3]*2.5,q[2]+q[4]*2.5,k===undefined?'建物':KIND[k][0]]}}if(!q0){const e=hit(px,py);if(e&&e[1]>X0+60&&e[1]<X1-60&&e[2]>Z0+60&&e[2]<Z1-60)q0=e}W.tap(px,py,q0,X,Z);return}if(pick&&Math.hypot(X(pick[1])-px,Z(pick[2])-py)<34)return off();let b=null,m=44/s,sub='';
   for(const p of D.pl){if(!guide().visible(p))continue;const d=Math.hypot(p[1]-x,p[2]-z);if(d<m){m=d;b=p;sub=p[3]+'　'+far(p)}}
   if(!b&&s>2.1)for(const[,d]of see(x,x,z,z))if(d)for(const q of d.sg){const e=Math.hypot(q[1]-x,q[2]-z);if(e<m){m=e;b=[q[0],q[1]+q[3]*2.5,q[2]+q[4]*2.5];const k=kinds?.get(q[1]+','+q[2]+','+q[8]);sub=(k===undefined?'建物':KIND[k][0])+'　'+far(b)}}
+  if(!b){const e=hit(px,py);if(e&&e[1]>X0+60&&e[1]<X1-60&&e[2]>Z0+60&&e[2]<Z1-60){b=e.slice(0,3);sub=e[3]+'　'+far(b)}}
   if(pick&&(b?b[1]===pick[1]&&b[2]===pick[2]:Math.hypot(X(pick[1])-px,Z(pick[2])-32-py)<48))return off();
   if(!b){if(x<X0+60||x>X1-60||z<Z0+60||z>Z1-60)return;let n='',q=60;for(const e of D.named){const d=Math.hypot(e[1]-x,e[2]-z);if(d<q){q=d;n=e[0]}}b=[n?n+' 付近':'選んだ場所',x,z];sub=far(b)}pin(b,sub)}
  // 指の操作

@@ -22,7 +22,7 @@ export function*spada(wheel=false,panes=null){
    const t=j*N+a;faces.push(...(reverse?[t,t+N,t+1,t+1,t+N,t+N+1]:[t,t+1,t+N,t+1,t+N+1,t+N]))
   }
   g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(2),3));g.setIndex(faces);g.computeVertexNormals();
-  if(k<0&&panes)panes.push([g,k===-2,k===-3]);else part(g,k<0?1:k);
+  if(k<0&&panes)panes.push([g,k===-2||k<=-4,k===-3?true:({4:"left",5:"right",6:"leaf",7:"gate"}[-k])]);else part(g,k<0?1:k);
  }
  const mix=(x,y,t)=>x+(y-x)*t;
  if(wheel){
@@ -147,7 +147,8 @@ export function*spada(wheel=false,panes=null){
    skin(edgeY.map(([y,l])=>glass(y,l,split(y))),-1,true);
    skin(edgeY.map(([y])=>glass(y,split(y),-.066)),-3,true)
   }else skin(edgeY.map(([y,l])=>glass(y,l,-.052)),-1,false);
-  skin(edgeY.map(([y,l,r])=>glass(y,-.052,r)),-2,s>0);
+  skin(edgeY.map(([y])=>glass(y,-.052,1.115)),s>0?-5:-4,s>0);
+  skin(edgeY.map(([y,l,r])=>glass(y,1.115,r)),-2,s>0);
   for(const [z,w] of [[-.052,.103],[1.115,.083],[2.042,.059]]){
    skin([z>1.9?1.006:z>1?1.1:1.07,1.14,1.639,1.722].map(y=>[side(y,z-w/2,.012),side(y,z+w/2,.012)]),2,s>0)
   }
@@ -255,7 +256,10 @@ export function*spada(wheel=false,panes=null){
    skin(window.map(([y,w])=>a<0?strip(y,-1,-w+.004):strip(y,w-.004,1)),0,s<0);
    skin(window.map(([y,w])=>a<0?strip(y,-w,-w+.024,.01):strip(y,w-.024,w,.01)),2,s<0)
   }
-  skin(window.map(([y,w])=>strip(y,-w,w,.009)),s<0?-1:-2,s<0)
+  if(s<0)skin(window.map(([y,w])=>strip(y,-w,w,.009)),-1,true)
+  else for(const [a,b,k] of [[null,-.638,-2],[-.638,.222,-6],[.222,.638,-7],[.638,null,-2]]){
+   skin(window.map(([y,w])=>{const d=profile(y)[1],l=Math.max(-w,a===null?-w:a/d),r=Math.min(w,b===null?w:b/d);return strip(y,Math.min(l,w),Math.max(-w,r),.009)}),k)
+  }
  }
  // ルーフ中央とプレス溝。前後ガラスの上端を覆う幅に合わせる。
  const roof=Array.from({length:45},(_,j)=>{

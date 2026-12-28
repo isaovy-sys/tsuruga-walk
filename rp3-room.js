@@ -51,8 +51,10 @@ export function seats(inside=false){
    pad(s*.631,1.628,z,.031,.034,.174,.014,0xbcbab3);
    for(const a of [-1,1])pad(s*.631,1.65,z+a*.077,.038,.061,.03,.01,0xbcbab3)
   }
-  if(!inside&&s>0){
-   pad(.755,.722,1.035,.112,.574,2.17,.036,leather);
+  if(!inside){
+   pad(s*.755,.722,1.616,.112,.574,.998,.036,leather);
+   if(s<0){pad(-.755,.722,-.843,.112,.574,1.54,.036,leather);continue}
+
    pad(.755,.722,-1.32,.112,.574,.57,.036,leather);continue
   }
   pad(s*.755,.722,.314,.112,.574,3.641,.036,leather);
@@ -61,8 +63,8 @@ export function seats(inside=false){
  pad(0,1.71,.342,.222,.045,.128,.014,0x898681);
  pad(0,1.682,.342,.172,.015,.078,.006,0xe3ded2);
  pad(0,1.673,2.095,1.41,.131,.167,.042,0x898783);
- pad(0,.738,2.136,1.467,.54,.118,.028,leather);
- pad(.215,1.319,2.154,.049,.642,.053,.011,0x2a292b);
+ if(inside)pad(0,.738,2.136,1.467,.54,.118,.028,leather);
+ if(inside)pad(.215,1.319,2.154,.049,.642,.053,.011,0x2a292b);
  for(const s of [-1,1])pad(s*.652,1.341,2.109,.144,.693,.144,.041,0x4d4b49);
  pad(0,.395,.215,1.53,.053,3.87,.015,0x222125);
  if(!inside){
@@ -100,6 +102,55 @@ export function shell(panes){
   spoke.rotation.z=a;spoke.position.set(.098*Math.cos(a),.098*Math.sin(a),0);steering.add(spoke)
  }
  const sash=new T.Group();sash.matrixAutoUpdate=false;group.add(sash);
+ const doors={}
+ const trim=new T.MeshStandardMaterial({color:0x25252c,roughness:.72})
+ const silver=new T.MeshStandardMaterial({color:0x99999c,metalness:.65,roughness:.3})
+ function panel(parent,x,y,z,w,h,d,mat=trim){
+  const mesh=new T.Mesh(new RoundedBoxGeometry(w,h,d,2,.012),mat)
+  mesh.position.set(x,y,z);parent.add(mesh);return mesh
+ }
+ for(const name of ['left','right','gate','leaf']){
+  const part=doors[name]=new T.Group();part.matrixAutoUpdate=false;group.add(part)
+  if(name==='left'||name==='right'){
+   const s=name==='left'?-1:1
+   panel(part,s*.77,.65,.506,.115,.705,1.13)
+   panel(part,s*.697,.771,.47,.062,.09,.73)
+   panel(part,s*.701,.864,.081,.034,.15,.038,silver)
+   for(const z of [-.028,1.083])panel(part,s*.768,1.34,z,.038,.68,.044).rotation.z=s*.093
+   panel(group,s*.746,.293,.508,.19,.047,1.145)
+   for(let j=0;j<3;j++)panel(group,s*(.73+j*.031),.319,.498,.012,.007,1.03,silver)
+  }else{
+   const left=name==='leaf',x=left?-.194:.408,w=left?.82:.364
+   panel(part,x,.677,2.257,w,.615,.092)
+   panel(part,x,.721,2.202,w*.72,.082,.025)
+   panel(part,x,1.667,2.212,w,.054,.058)
+   for(const sign of [-1,1])panel(part,x+sign*(w/2-.016),1.319,2.231,.034,.694,.049).rotation.x=-.062
+   panel(part,x,.436,2.194,.134,.037,.027,silver)
+  }
+ }
+ // 横扉のヒンジを受ける縦枠は上開き時だけゲートと一緒に動く。
+ panel(doors.gate,-.614,1.028,2.218,.041,1.338,.067)
+ panel(doors.gate,0,1.694,2.22,1.25,.043,.06)
+ for(const y of [.62,1.397])panel(doors.gate,-.619,y,2.265,.032,.082,.06,silver)
+ const stays=[]
+ for(const side of [-1,1]){
+  const base=new T.Vector3(side*.609,1.255,2.146),tip=new T.Vector3(side*.613,.925,2.231)
+  const axis=new T.Vector3(0,1,0),v=new T.Vector3()
+  const tubes=[.015,.008].map((r,i)=>{
+   const mesh=new T.Mesh(new T.CylinderGeometry(r,r,1,10),i?silver:trim)
+   group.add(mesh);return mesh
+  })
+  stays.push(()=>{
+   v.copy(tip).applyMatrix4(doors.gate.matrix).sub(base)
+   const length=v.length();v.normalize()
+   for(let i=0;i<2;i++){
+    const tube=tubes[i],a=i?.30:0,b=i?length:.31
+    tube.position.copy(base).addScaledVector(v,(a+b)/2)
+    tube.scale.y=b-a;tube.quaternion.setFromUnitVectors(axis,v)
+   }
+  })
+ }
+ panel(group,0,.383,2.193,1.25,.056,.16)
  for(const [geometry,privacy,opening] of panes){
   const m=new T.MeshStandardMaterial({color:privacy?0x14202a:0x415561,transparent:true,opacity:privacy?.81:.325,roughness:.095,metalness:.16,depthWrite:false,envMapIntensity:.58,side:T.DoubleSide});
   m.onBeforeCompile=sh=>{
@@ -114,7 +165,7 @@ export function shell(panes){
    diffuseColor.a=mix(diffuseColor.a,.96,rim);
    #include <opaque_fragment>`)
   };
-  const glass=new T.Mesh(geometry,m);glass.renderOrder=2;(opening?sash:group).add(glass)
+  const glass=new T.Mesh(geometry,m);glass.renderOrder=2;(opening===true?sash:doors[opening]||group).add(glass)
  }
- return {group,steering,sash}
+ return {group,steering,sash,doors,stays}
 }

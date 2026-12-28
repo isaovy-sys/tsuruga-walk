@@ -61,6 +61,14 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 #tourBox{padding:10px 0}#tourBox summary{font-weight:700;color:#ffde67;cursor:pointer}#courses{margin:10px 0 0}
 #menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
 @media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
+#rpDoors{width:52px;height:52px;font-size:13px;right:calc(146px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st))}
+#rpDoors.ajar{background:#a04a14}
+#rpPanel{position:fixed;z-index:7;top:50%;transform:translateY(-50%);right:calc(12px + var(--sr));padding:8px;background:#0c2037f2;border-radius:13px;display:grid;gap:5px;grid-template-columns:1fr 1fr;width:min(320px,93vw)}
+#rpPanel button{min-height:44px;font-size:13px;background:#345371;border-radius:8px}
+#rpPanel button[aria-pressed=true]{background:#974918}
+#rpPanel[hidden],#rpDoors[hidden]{display:none!important}
+@media(max-height:430px){#rpDoors{top:calc(14px + var(--st));right:calc(239px + var(--sr))}}
+@media(max-height:430px) and (max-width:460px){#rpDoors{right:calc(118px + var(--sr));top:calc(74px + var(--st));width:45px;height:45px}}
 #gear{right:calc(84px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st));width:52px;height:52px;font-size:14px}
 @media(max-height:430px){#gear{top:calc(14px + var(--st));right:calc(179px + var(--sr))}}
 #settings{margin:auto;width:min(92vw,440px);max-height:84vh;max-height:84dvh;background:#102e50;color:white;border:1px solid #7696b5;border-radius:17px;padding:0 18px 17px;overflow:auto;overscroll-behavior:contain}
@@ -94,6 +102,12 @@ body.pad #stick,body.pad #gas,body.pad #brk,body.pad #ride,body.pad #run,body.pa
 <div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
 <div id="top" class="sign hud"><div id="road">敦賀駅前</div><div id="near"></div></div>
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
+<button id="rpDoors" class="r hud" hidden>ドア</button>
+<div id="rpPanel" class="hud" hidden>
+<button data-door="left"></button><button data-door="right"></button>
+<button data-door="side"></button><button data-door="up"></button>
+<button id="rpClose">全部閉じる</button><button>戻る</button>
+</div>
 <button id="gear" class="r hud" aria-label="設定">設定</button>
 <dialog id="settings" aria-label="設定">
 <header>設定 <small></small><button>もどる</button></header>

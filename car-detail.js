@@ -81,19 +81,19 @@ export function details(WU){
  #include <colorspace_fragment>
  }`}),55);lit.frustumCulled=false;lit.userData.noReflection=true;group.add(lit);
  let ni=0,base=0,nl=0,nb=0;
- const plate=(k,m,seed)=>{
+ const plate=(k,m,seed,back=m)=>{
    const q=mounts[k];
    if(!q||ni+2>350)return;
    const number=k==='bus'?15:(/^(kei|kei2|acty|every)$/.test(k)?16:0)+(seed?1+Math.abs(seed|0)%14:0);
    for(const side of [0,1]){
     const size=k==='bus'?1.28:k==='kei'?.93:1;
     tmp.makeScale(side?size:-size,size,side?1:-1);tmp.setPosition(0,q[side*2],q[side*2+1]*(side?1:-1));
-    mt.multiplyMatrices(m,tmp);indices.setX(ni,number);plates.setMatrixAt(ni++,mt);
+    mt.multiplyMatrices(side?back:m,tmp);indices.setX(ni,number);plates.setMatrixAt(ni++,mt);
    }
  };
- const car=(k,m,light,d,seed,own=false)=>{
-   if(own&&k==='rp3'){badges.visible=true;badges.matrix.copy(m);badges.matrixWorldNeedsUpdate=true}
-   if(d<27)plate(k,m,seed);
+ const car=(k,m,light,d,seed,own=false,back=m,hatch=m)=>{
+   if(own&&k==='rp3'){badges.visible=true;badges.matrix.identity();for(const tag of badges.children){tag.matrixAutoUpdate=false;tag.matrix.makeRotationY(tag.rotation.y).setPosition(tag.position).premultiply(tag.position.x<0?back:hatch);tag.matrixWorldNeedsUpdate=true}badges.matrixWorldNeedsUpdate=true}
+   if(d<27)plate(k,m,seed,back);
    const night=WU.night.value,br=light===2;
    if(d>110||!light||night<.1&&!br||nl>216)return;
    const a=mounts[k];
