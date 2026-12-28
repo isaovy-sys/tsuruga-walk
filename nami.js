@@ -11,15 +11,17 @@ export const NAMIGL=`uniform float np[${N}];uniform float na;uniform vec4 npc;un
  vec3 nami(vec2 p){vec3 o=vec3(0.);float q,e;${W.map((w,i)=>`q=p.x*${f(w.x)}+p.y*${f(w.z)}-np[${i}];e=2.*exp(sin(q)-1.);o+=${f(w.a)}*vec3(e-${f(MEAN)},e*cos(q)*${f(w.x)},e*cos(q)*${f(w.z)});`).join('')}return o;}
  float kishiD(vec2 p){vec2 u=(p-kr.xy)/kr.zw;return all(greaterThan(u,vec2(0.)))&&all(lessThan(u,vec2(1.)))?texture2D(kt,u).r*159.375:160.;}
  float namiA(vec2 p){vec2 e=min(p-kr.xy,kr.xy+kr.zw-p);return na*smoothstep(3.,110.,kishiD(p))*smoothstep(0.,120.,min(e.x,e.y));}`
+// kb が無い時＝海の無い町（川と湖の泡と引き波だけに使う）
 export function nami(S,D,kb){
  const {nx:NX,nz:NZ,x0:X0,z0:Z0}=D,WX=(NX-1)*10,WZ=(NZ-1)*10
- const u={np:{value:new Float32Array(N)},na:{value:.6},npc:{value:new T.Vector4(0,0,0,1)},tw:{value:null},wc:{value:new T.Vector4(0,0,1,0)}}
+ S.wake||={tw:{value:null},wc:{value:new T.Vector4(0,0,1,0)}}
+ const u={np:{value:new Float32Array(N)},na:{value:.6},npc:{value:new T.Vector4(0,0,0,1)},...S.wake}
  // 岸からの距離。絵の読み方（なめらかにつなぐ）と同じにする
- const ds=(x,z)=>{const a=(x-X0)/WX,b=(z-Z0)/WZ;if(a<=0||b<=0||a>=1||b>=1)return 160;const X=a*NX-.5,Z=b*NZ-.5,i=Math.floor(X),j=Math.floor(Z),p=X-i,q=Z-j,g=(c,d)=>kb[cl(d,0,NZ-1)*NX+cl(c,0,NX-1)];return((g(i,j)*(1-p)+g(i+1,j)*p)*(1-q)+(g(i,j+1)*(1-p)+g(i+1,j+1)*p)*q)/255*159.375}
+ const ds=(x,z)=>{if(!kb)return 0;const a=(x-X0)/WX,b=(z-Z0)/WZ;if(a<=0||b<=0||a>=1||b>=1)return 160;const X=a*NX-.5,Z=b*NZ-.5,i=Math.floor(X),j=Math.floor(Z),p=X-i,q=Z-j,g=(c,d)=>kb[cl(d,0,NZ-1)*NX+cl(c,0,NX-1)];return((g(i,j)*(1-p)+g(i+1,j)*p)*(1-q)+(g(i,j+1)*(1-p)+g(i+1,j+1)*p)*q)/255*159.375}
  const amp=(x,z)=>u.na.value*sm(3,110,ds(x,z))*sm(0,120,Math.min(x-X0,z-Z0,X0+WX-x,Z0+WZ-z))
- const at=(x,z,t)=>{let h=0,gx=0,gz=0;for(const w of W){const q=x*w.x+z*w.z-w.w*t,e=2*Math.exp(Math.sin(q)-1),c=e*Math.cos(q);h+=w.a*(e-MEAN);gx+=w.a*c*w.x;gz+=w.a*c*w.z}const a=amp(x,z);return[h*a,gx*a,gz*a]}
+ const at=(x,z,t)=>{if(!kb)return[0,0,0];let h=0,gx=0,gz=0;for(const w of W){const q=x*w.x+z*w.z-w.w*t,e=2*Math.exp(Math.sin(q)-1),c=e*Math.cos(q);h+=w.a*(e-MEAN);gx+=w.a*c*w.x;gz+=w.a*c*w.z}const a=amp(x,z);return[h*a,gx*a,gz*a]}
  // 足元のこまかい海面
- const cell=mobile?1.5:1.25,n=mobile?96:224,half=n*cell/2,g=new T.BufferGeometry()
+ const cell=mobile?1.5:1.25,n=kb?mobile?96:224:1,half=n*cell/2,g=new T.BufferGeometry()
  {const p=new Float32Array((n+1)*(n+1)*3),m=new Float32Array(p.length),v=new Float32Array((n+1)*(n+1)*2),ix=new Uint32Array(n*n*6);let o=0;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++,o++){p[o*3]=j*cell-half;p[o*3+2]=i*cell-half;m[o*3+1]=1}o=0;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=i*(n+1)+j,b=a+n+1;ix.set([a,b,a+1,a+1,b,b+1],o);o+=6}
   g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(m,3));g.setAttribute('uv',new T.BufferAttribute(v,2));g.setIndex(new T.BufferAttribute(ix,1))}
  // 水面に残る泡と引き波。上から見た1枚の絵に描き、海面の色と傾きに使う（赤＝泡、緑＝盛り上がり）
@@ -50,7 +52,7 @@ export function nami(S,D,kb){
  const O={u,at,ds,geo:g,trail,ring,mesh:null,get rough(){return u.na.value},
   // 1コマに1回。t は S.riverTime に入れる物と同じ時刻
   tick(t,c,dt=.016){time=tm.value=t;cam=c;const a=.70+.72*S.rainRiver.value+.35*(S.WU?.snow?.value||0);are=are===null?a:are+(a-are)*Math.min(1,dt*.25);u.na.value=are;W.forEach((w,i)=>u.np.value[i]=w.w*t%TAU)
-   const e=c.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,s=half*.34,near=c.position.y<170,x=Math.round((c.position.x-e[8]/l*s)/cell)*cell,z=Math.round((c.position.z-e[10]/l*s)/cell)*cell;u.npc.value.set(x,z,near?half:0,half);if(O.mesh)O.mesh.visible=near&&(ds(x,z)>0||ds(x+half,z)>0||ds(x-half,z)>0||ds(x,z+half)>0||ds(x,z-half)>0)||false;if(!O.mesh?.visible)u.npc.value.z=0},
+   const e=c.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1,s=(kb?half:mobile?72:130)*.34,near=c.position.y<170,x=Math.round((c.position.x-e[8]/l*s)/cell)*cell,z=Math.round((c.position.z-e[10]/l*s)/cell)*cell;u.npc.value.set(x,z,near?half:0,half);if(O.mesh)O.mesh.visible=near&&(ds(x,z)>0||ds(x+half,z)>0||ds(x-half,z)>0||ds(x,z+half)>0||ds(x,z-half)>0)||false;if(!O.mesh?.visible)u.npc.value.z=0},
   // 泡の絵。海面を描く直前に、1コマに1回だけ
   paint(r,c){if(c!==cam||done===time)return;done=time;if(time>live){u.wc.value.w=0;return}rt||=new T.WebGLRenderTarget(RS,RS,{depthBuffer:false,minFilter:T.LinearMipmapLinearFilter,generateMipmaps:true});const px=2*RH/RS*4,x=Math.round(u.npc.value.x/px)*px,z=Math.round(u.npc.value.y/px)*px;oc.position.set(x,10,z);oc.lookAt(x,0,z);oc.updateMatrixWorld();u.wc.value.set(x,z,RH,1);u.tw.value=rt.texture
    const b=r.getRenderTarget(),k=r.shadowMap.autoUpdate,col=r.getClearColor(new T.Color()),al=r.getClearAlpha(),ac=r.autoClear;r.shadowMap.autoUpdate=false;r.autoClear=false;r.setRenderTarget(rt);r.setClearColor(0,1);r.clear(true,false,false);r.render(sc,oc);r.setRenderTarget(b);r.setClearColor(col,al);r.autoClear=ac;r.shadowMap.autoUpdate=k}}

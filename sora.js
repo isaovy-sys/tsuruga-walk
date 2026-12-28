@@ -58,15 +58,16 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
   const a=st.nose?Math.atan2(-u,-v):Math.atan2(-tx,-tz),g=Math.atan2(Math.sin(a-st.yaw),Math.cos(a-st.yaw));st.yr=0;st.yaw+=g*Math.min(1,dt*(st.nose?5:2.6))}
  const st={ori:null,nose:false,tonda:0,haya:0,gear:0,keep:0,keepV:0,yuku:null,umi:0,on:false,rpm:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pit:0,rol:0,yr:0,ground:true,first:false,cy:0,cp:.2,idle:9,d:15,land:false,t:0,agl:0}
  const roof=(x,z)=>{let h=-1e9;for(const b of S.bg.at(x,z))if(S.inP?.(b.p,x,z)){const y=(b.top??S.H(x,z)+8)+1;if(y>h)h=y}return h}
- const under=(x,z)=>{const g=Math.max(S.floor(x,z,st.y),S.H(x,z)),b=roof(x,z);return[Math.max(g,b,S.seaT?(S.H(x,z)<0?umiY(x,z):0):-1e9),b>g]}
+ const under=(x,z)=>{let g=Math.max(S.floor(x,z,st.y),S.H(x,z));const b=roof(x,z),kw=S.kawa?.at(x,z);if(kw!=null&&!(S.onDeck(x,z)&&g>kw+2.4))return[Math.max(kw,b),b>kw];return[Math.max(g,b,S.seaT?(S.H(x,z)<0?umiY(x,z):0):-1e9),b>g]}
  const MZ=suijou({S,scene,snd}),umiY=(x,z)=>S.nami?S.nami.at(x,z,S.riverTime.value+(S.ndt||0))[0]:0 // 波と水しぶきは suijou.js
  const ocean=(x,z)=>S.seaT&&S.H(x,z)<-.7&&!S.onDeck(x,z)&&!S.inB(x,z)
  // 車で上がれる浜：低くてなだらかで、建物や橋の無い所。michi＝水上モードで進める所（海か浜）
- const hama=(x,z)=>{if(!S.seaT)return false;const h=S.H(x,z);return h<1.6&&h>-9&&Math.abs(S.H(x+2,z)-S.H(x-2,z))<2.2&&Math.abs(S.H(x,z+2)-S.H(x,z-2))<2.2&&!S.onDeck(x,z)&&!S.inB(x,z)&&(h<-.7||!wet(x,z,2))}
- const michi=(x,z)=>clearSea(x,z)||hama(x,z)
+ const hama=(x,z)=>{if(!S.seaT||S.kawa?.at(x,z)!=null)return false;const h=S.H(x,z);return h<1.6&&h>-9&&Math.abs(S.H(x+2,z)-S.H(x-2,z))<2.2&&Math.abs(S.H(x,z+2)-S.H(x,z-2))<2.2&&!S.onDeck(x,z)&&!S.inB(x,z)&&(h<-.7||!wet(x,z,2))}
+ const kawaC=(x,z,m)=>!!S.kawa?.clear(x,z,m)&&!S.onDeck(x,z) // 川と湖（kawa.js）。橋の上はのぞく
+ const michi=(x,z)=>clearSea(x,z)||!!S.kawa?.clear(x,z)||hama(x,z)
  // いちばん近い、広く空いた海。ボタンを出すか決めるのにも使うので、同じ場所では計算し直さない
- let uq=[1e9,0,null,0];const umi=(x,z,box)=>{if(!S.seaT)return null;const now=performance.now();if(Math.hypot(x-uq[0],z-uq[1])<6&&now-uq[3]<4000)return uq[2];let r=null;for(let d=0;d<=520&&!r;d+=d<80?16:30)for(let k=0;k<(d?20:1);k++){const X=x+Math.cos(k*.314)*d,Z=z+Math.sin(k*.314)*d;if(box&&(X<box[0]||Z<box[1]||X>box[2]||Z>box[3]))continue;if(clearSea(X,Z)&&clearSea(X+7,Z)&&clearSea(X-7,Z)&&clearSea(X,Z+7)&&clearSea(X,Z-7)){r=[X,Z,d];break}}uq=[x,z,r,now];return r}
- const clearSea=(x,z)=>ocean(x,z)&&ocean(x+3,z)&&ocean(x-3,z)&&ocean(x,z+3)&&ocean(x,z-3)
+ let uq=[1e9,0,null,0];const umi=(x,z,box)=>{if(!S.seaT&&!S.kawa)return null;const now=performance.now();if(Math.hypot(x-uq[0],z-uq[1])<6&&now-uq[3]<4000)return uq[2];let r=null;for(let d=0;d<=520&&!r;d+=d<80?16:30)for(let k=0;k<(d?20:1);k++){const X=x+Math.cos(k*.314)*d,Z=z+Math.sin(k*.314)*d;if(box&&(X<box[0]||Z<box[1]||X>box[2]||Z>box[3]))continue;if(kawaC(X,Z,4.5)||S.seaT&&clearSea(X,Z)&&clearSea(X+7,Z)&&clearSea(X-7,Z)&&clearSea(X,Z+7)&&clearSea(X,Z-7)){r=[X,Z,d];break}}uq=[x,z,r,now];return r}
+ const clearSea=(x,z)=>kawaC(x,z,2.6)||ocean(x,z)&&ocean(x+3,z)&&ocean(x-3,z)&&ocean(x,z+3)&&ocean(x,z-3)
  const spotOk=(x,z)=>{for(const[a,b]of[[0,0],[2.4,0],[-2.4,0],[0,3.4],[0,-3.4],[0,7]]){const c=Math.cos(st.yaw),s=Math.sin(st.yaw),X=x+a*c+b*s,Z=z-a*s+b*c;if(S.inB(X,Z)||wet(X,Z))return false}return true}
  const put=()=>{G.visible=!st.rp3;G.position.set(st.x,st.y,st.z);G.rotation.set(st.pit,st.yaw,st.rol,'YXZ');rot.rotation.y=st.a||0;fan.rotation.x=(st.a||0)*3.1;const k=cl((st.rpm-.35)/.4,0,1);blades.visible=k<.98;disc.visible=k>0;disc.material.uniforms.k.value=k;disc.material.uniforms.a.value=(st.a||0)*.21;const n=S.WU.night.value;disc.material.uniforms.l.value=1-.7*n;const fl=(p,w)=>st.t%p<w?1:0;LR.material.color.copy(LR.base).multiplyScalar(.6+n*3);LG.material.color.copy(LG.base).multiplyScalar(.6+n*3);LW.material.color.copy(LW.base).multiplyScalar(fl(1.3,.07)*(2+n*5)+.2);LB.material.color.copy(LB.base).multiplyScalar(fl(1.1,.12)*(1.5+n*4)+.1)}
  const view=()=>{const v=st.first&&!st.rp3;body.visible=!v;if(v){const e=new T.Vector3(.3,1.72,-2.35).applyEuler(G.rotation).add(G.position);cam.position.copy(e);cam.rotation.set(st.pit*.6-(st.cp-.2)-.08,st.cy,st.rol*.5,'YXZ');return}const cp=Math.cos(st.cp),dx=Math.sin(st.cy)*cp,dz=Math.cos(st.cy)*cp;let d=(st.rp3?6.7+st.deploy*2.7:15.5)+Math.hypot(st.vx,st.vz)*.035,X=st.x+dx*d,Z=st.z+dz*d,y0=st.ky??st.y,Y=y0+(st.rp3?1.9:2.3)+Math.sin(st.cp)*d;Y=Math.max(Y,under(X,Z)[0]+1);cam.position.set(X,Y,Z);const lead=st.rp3?.35:3;cam.lookAt(st.x-dx*lead,y0+(st.rp3?1.35:2.4),st.z-dz*lead)}
@@ -87,7 +88,7 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
    if(st.rp3){st.first=false;st.a=0;st.cine=!!d.launch}
    if(d?.launch){
     Object.assign(st,{x:d.x,z:d.z,y:d.y,yaw:d.yaw,vx:0,vy:0,vz:0,rpm:0,ground:true,agl:0})
-   }else if(d){Object.assign(st,{x:d.x,z:d.z,y:Math.max(d.fy??d.y,S.H(d.x,d.z)),yaw:d.fw??d.yaw,vx:d.vx||0,vy:0,vz:d.vz||0,rpm:1,ground:false})}else{st.yaw=P.yaw;Object.assign(st,{x:P.x,z:P.z,vx:0,vy:0,vz:0,rpm:.1,ground:true});if(!spotOk(st.x,st.z)){let ok=false;for(let r=3;r<90&&!ok;r+=3)for(let k=0;k<16&&!ok;k++){const X=P.x+Math.cos(k*.393)*r,Z=P.z+Math.sin(k*.393)*r;if(spotOk(X,Z)&&Math.abs(S.H(X+3,Z)-S.H(X-3,Z))<1.6){st.x=X;st.z=Z;ok=true}}if(!ok){say('ここでは呼べません','広い所で呼んでください');return false}}st.y=S.floor(st.x,st.z)}if(d?.water&&(d.umi||clearSea(st.x,st.z))){
+   }else if(d){Object.assign(st,{x:d.x,z:d.z,y:Math.max(d.fy??d.y,S.H(d.x,d.z)),yaw:d.fw??d.yaw,vx:d.vx||0,vy:0,vz:d.vz||0,rpm:1,ground:false})}else{st.yaw=P.yaw;Object.assign(st,{x:P.x,z:P.z,vx:0,vy:0,vz:0,rpm:.1,ground:true});if(!spotOk(st.x,st.z)){let ok=false;for(let r=3;r<90&&!ok;r+=3)for(let k=0;k<16&&!ok;k++){const X=P.x+Math.cos(k*.393)*r,Z=P.z+Math.sin(k*.393)*r;if(spotOk(X,Z)&&Math.abs(S.H(X+3,Z)-S.H(X-3,Z))<1.6){st.x=X;st.z=Z;ok=true}}if(!ok){say('ここでは呼べません','広い所で呼んでください');return false}}st.y=S.floor(st.x,st.z)}if(d?.water&&(d.umi||michi(st.x,st.z))){
     Object.assign(st,{water:true,deploy:0,rpm:0,float:1,ground:true,boatSpeed:d.boatSpeed||0,foil:d.foil||0})
    }
    st.on=true;st.land=false;st.pit=st.rol=st.yr=0;st.cy=st.yaw;st.cp=d?.launch?.48:.2;st.idle=9;G.visible=true;put();return true},
@@ -103,8 +104,8 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
     return false
    }if(st.ground)return spotOk(st.x,st.z)?(st.on=false,G.visible=true,st.park=true,true):(say('ここには降りられません','水や建物の無い、広い所へ'),false);if(st.land){st.land=false;st.umi=0;st.ori=null;return false}st.to=null;st.umi=0;if(clearSea(st.x,st.z)){st.land=true;say("自動着水","水上モードに移行します");return false}if(michiE()){say('道路へ着陸します','「上がる」で取り消し');return false}if(!spotOk(st.x,st.z)){for(let r=8;r<260&&!st.to;r+=8)for(let k=0;k<20&&!st.to;k++){const X=st.x+Math.cos(k*.314)*r,Z=st.z+Math.sin(k*.314)*r;if(spotOk(X,Z)&&spotOk(X+4,Z)&&spotOk(X-4,Z)&&spotOk(X,Z+4)&&spotOk(X,Z-4)&&Math.abs(S.H(X+3,Z)-S.H(X-3,Z))<1.6&&Math.abs(S.H(X,Z+3)-S.H(X,Z-3))<1.6)st.to=[X,Z]}if(!st.to){say('ここには降りられません','水や建物の無い、広い所へ');return false}}st.land=true;say('着陸します','「上がる」で取り消し');return false},
   // 水上モードへ：近い海まで飛んで、自動で着水する
-  chaku(box){if(!st.on||st.water)return;const u=umi(st.x,st.z,box);if(!u){say('近くに海がありません','海から500mくらいまで近づくと使えます');return}if(st.ground||st.rpm<.98){st.yuku=u;say('水上モードへ','飛び上がって、海へ降ります');return}st.umi=1;st.to=u[2]?[u[0],u[1]]:null;st.land=true;say('水上モードへ','近くの海へ自動で降ります')},
-  umi,michi,ocean,kemuri:(x,y,z,k,v)=>MZ.dust(x,y,z,k,v),
+  chaku(box){if(!st.on||st.water)return;const u=umi(st.x,st.z,box);if(!u){say('近くに水辺がありません','海・川・湖から500mくらいまで近づくと使えます');return}if(st.ground||st.rpm<.98){st.yuku=u;say('水上モードへ','飛び上がって、水面へ降ります');return}st.umi=1;st.to=u[2]?[u[0],u[1]]:null;st.land=true;say('水上モードへ','近くの水面へ自動で降ります')},
+  umi,michi,ocean,kawaE:(x,z)=>kawaC(x,z,1.3),kemuri:(x,y,z,k,v)=>MZ.dust(x,y,z,k,v),
   // 走りながらの変形。車のまま走って、羽根が回りきったら飛び立つ
   hashiri(yuku){if(st.haya>0){st.haya=-1;st.yuku=null;say('ローターを格納します');return}Object.assign(st,{haya:1,rp3:true,yuku:yuku||null,foil:0,water:false,ground:true,folding:false,said:0});if(!st.deploy)st.rpm=st.a=0},
   stop(nokosu){MZ.stop();st.ori=null;st.land=false;st.nobo=0;st.haya=st.gear=st.keep=st.umi=st.foil=0;st.yuku=null;if(!nokosu)st.rig=st.float=0;st.water=false;st.rp3=st.folding=false;st.deploy=st.rpm=0;if(Z)Z.g.gain.setTargetAtTime(0,snd.ctx.currentTime,.08);st.on=false;st.park=false;G.visible=false},
@@ -127,7 +128,7 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
      if(u===1){st.a=0;st.deploy=Math.max(0,st.deploy-dt/2.76)}
      if(!st.deploy){
       if(!st.water){i.folded();return}
-      st.folding=st.cine=false;st.idle=1;say('水上モード','そのまま前へ。浜から上がると車にもどります')
+      st.folding=st.cine=false;st.idle=1;say('水上モード','そのまま前へ。低い岸や浜から上がると車にもどります')
      }
     }else if(st.water&&!st.launching){st.rpm=0}
     else if(st.deploy<1)st.deploy=Math.min(1,st.deploy+dt/3.1)
@@ -141,23 +142,24 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
    // タイヤ：飛び上がったらしまい、降りる時は地面に着く前に出す
    {const dasu=st.water||st.ground||!(st.umi&&st.land)&&(!!st.ori||st.agl<Math.max(4,-st.vy*1.5)&&st.vy<=.3);st.gear=cl(st.gear+(dasu?-dt/1.05:st.agl>1.3?dt/1.3:0),0,1)}
    if(st.water){
-    const u0=S.H(st.x,st.z);i.asa=u0>-2.4;st.nagasa=(st.nagasa||0)+dt
+    const u0=S.H(st.x,st.z),kw=S.kawa?.at(st.x,st.z);i.kawa=kw!=null;i.asa=!i.kawa&&u0>-2.4;st.nagasa=(st.nagasa||0)+dt
     MZ.step(st,dt,i,false,michi,say)
     if(st.nagasa>1.2&&!st.launching&&!st.folding&&Math.abs(st.boatSpeed)>.6&&hama(st.x,st.z)){const h=S.H(st.x,st.z),k=2/(Math.hypot(st.vx,st.vz)||1);if(h>-.62&&S.H(st.x+st.vx*k,st.z+st.vz*k)>h-.05){i.agaru();return}}
+    if(i.kawa&&st.nagasa>1&&!st.launching&&!st.folding&&Math.abs(st.boatSpeed)>.8){const v=Math.hypot(st.vx,st.vz)||1,d=Math.sign(st.boatSpeed);if(S.kawa.agari(st.x,st.z,-Math.sin(st.yaw)*d,-Math.cos(st.yaw)*d,v)){i.agaru();return}}
     if(st.launching&&st.rpm>=.98){
      st.water=st.launching=false;st.ground=false;st.vy=6;st.keepV=Math.abs(st.boatSpeed);st.keep=2.6;st.nagasa=0;st.launchRise=1.15;st.splash=0;st.cine=false
     }
    }
    if(!st.water){
    const above=clearSea(st.x,st.z)
-   st.float=cl(st.float+dt*(above&&st.y<13?1.75:-1.4),0,1)
+   const ya=st.y-(S.kawa?.y(st.x,st.z)??0);st.float=cl(st.float+dt*(above&&ya<13?1.75:-1.4),0,1)
    const live=st.folding?0:cl((st.rpm-.7)/.3,0,1),top=BOOST,f=[-Math.sin(st.yaw),-Math.cos(st.yaw)],r=[-f[1],f[0]];let vf=st.vx*f[0]+st.vz*f[1],vs=st.vx*r[0]+st.vz*r[1];const[g,onRoof]=under(st.x,st.z);st.agl=st.y-g;
-   let want=st.land?0:Math.sign(i.f)*Math.abs(i.f)**1.35*(i.f>0?top:16),up=st.land?(st.to&&Math.hypot(st.to[0]-st.x,st.to[1]-st.z)>2.5?(st.umi?(st.agl<26&&!clearSea(st.x,st.z)?9:st.agl>48?-9:0):st.agl<22?3:st.agl>40?-6:0):-cl(st.agl*(st.umi?.7:1.3),1.2,st.umi?15:22)):(i.up*22-i.dn*20);if(st.keep>0){st.keep-=dt;if(Math.abs(i.f)<.15&&!st.land)want=Math.max(want,st.keepV)}if(st.ground){want=0;if(up<0)up=0}
+   let want=st.land?0:Math.sign(i.f)*Math.abs(i.f)**1.35*(i.f>0?top:16),up=st.land?(st.to&&Math.hypot(st.to[0]-st.x,st.to[1]-st.z)>2.5?(st.umi?(st.agl<20&&!clearSea(st.x,st.z)?11:st.agl>40?-9:st.agl>9&&Math.hypot(st.to[0]-st.x,st.to[1]-st.z)<45&&clearSea(st.x,st.z)?-9:0):st.agl<22?3:st.agl>40?-6:0):-cl(st.agl*(st.umi?1.1:1.3),st.umi?2.2:1.2,st.umi?18:22)):(i.up*22-i.dn*20);if(st.keep>0){st.keep-=dt;if(Math.abs(i.f)<.15&&!st.land)want=Math.max(want,st.keepV)}if(st.ground){want=0;if(up<0)up=0}
    if(st.launchRise>0){up=8;st.launchRise=Math.max(0,st.launchRise-dt)}
-   if(above&&st.y<9&&up<0)up=Math.max(up,-Math.max(1,st.y*.8))
+   if(above&&ya<9&&up<0)up=Math.max(up,-Math.max(1,ya*.8))
    vf+=cl((want-vf)*(want?1:1.1),-20,17)*dt*live;vs-=vs*Math.min(1,dt*1.5);st.vy+=(up*live-st.vy)*Math.min(1,dt*1.9);st.yr+=(-i.x*(1.25-.55*Math.min(1,Math.abs(vf)/TOP))*live*(st.ground?0:1)-st.yr)*Math.min(1,dt*2.8);const oy=st.yaw;st.yaw+=st.yr*dt;
    // 曲がる時は少し外へ流れる
-   const nf=[-Math.sin(st.yaw),-Math.cos(st.yaw)],nr=[-nf[1],nf[0]];vs+=st.yr*vf*dt*.45;st.vx=nf[0]*vf+nr[0]*vs;st.vz=nf[1]*vf+nr[1]*vs;if(st.land&&st.to){const dx=st.to[0]-st.x,dz=st.to[1]-st.z,D=Math.hypot(dx,dz),v=st.umi?Math.min(st.agl<14&&!clearSea(st.x,st.z)?5:44,D*.55):Math.min(16,D*.55),k=Math.min(1,dt*1.8);st.vx+=(dx/(D||1)*v-st.vx)*k;st.vz+=(dz/(D||1)*v-st.vz)*k;if(st.umi&&D>14){const a=Math.atan2(-dx,-dz)-st.yaw;st.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*1.6)}if(D<(st.umi?3:.7))st.to=null}if(st.ori)orite(dt);if(st.nobo>0){st.nobo-=dt;st.vy+=(17-st.vy)*Math.min(1,dt*7);const q=1-Math.min(1,dt*5);st.vx*=q;st.vz*=q;if(st.ori&&st.nose&&st.oriT>.5){st.nose=false}}// 地図の端：近づくほどゆっくりにして、手前で止める。外にいたら中へ戻す
+   const nf=[-Math.sin(st.yaw),-Math.cos(st.yaw)],nr=[-nf[1],nf[0]];vs+=st.yr*vf*dt*.45;st.vx=nf[0]*vf+nr[0]*vs;st.vz=nf[1]*vf+nr[1]*vs;if(st.land&&st.to){const dx=st.to[0]-st.x,dz=st.to[1]-st.z,D=Math.hypot(dx,dz),v=st.umi?Math.min(st.agl<9&&!clearSea(st.x,st.z)?6:48,Math.max(4,D*.95)):Math.min(16,D*.55),k=Math.min(1,dt*1.8);st.vx+=(dx/(D||1)*v-st.vx)*k;st.vz+=(dz/(D||1)*v-st.vz)*k;if(st.umi&&D>14){const a=Math.atan2(-dx,-dz)-st.yaw;st.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*1.6)}if(D<(st.umi?3:.7))st.to=null}if(st.ori)orite(dt);if(st.nobo>0){st.nobo-=dt;st.vy+=(17-st.vy)*Math.min(1,dt*7);const q=1-Math.min(1,dt*5);st.vx*=q;st.vz*=q;if(st.ori&&st.nose&&st.oriT>.5){st.nose=false}}// 地図の端：近づくほどゆっくりにして、手前で止める。外にいたら中へ戻す
    if(i.box&&!st.land){const[a,b,c,d]=i.box,ux=st.vx,uz=st.vz;st.vx=cl(st.vx,(a-st.x)*.6,(c-st.x)*.6);st.vz=cl(st.vz,(b-st.z)*.6,(d-st.z)*.6);if(Math.hypot(ux-st.vx,uz-st.vz)>2)i.edge?.()}
    const ox=st.x,oz=st.z;st.x+=st.vx*dt;st.z+=st.vz*dt;st.y=Math.min(st.y+st.vy*dt,1800);
    const[g2,r2]=under(st.x,st.z)
@@ -166,12 +168,12 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
    if(st.y<g2+.02){const up2=g2-st.y;if(up2>2.5&&r2||up2>9){st.x=ox;st.z=oz;st.vx*=-.15;st.vz*=-.15;st.vy=Math.max(st.vy,3);if(st.land)st.nobo=1.1/* 高い建物は、上へ越えて行く */;i.hit?.(9)}else{st.y=g2+.02;if(st.vy<-3&&!above)i.hit?.(-st.vy);st.vy=Math.max(0,st.vy);const k=Math.hypot(st.vx,st.vz);if(k>7){st.vy=Math.max(3,up2/dt*.5>14?14:3)}else{const q=Math.max(0,1-dt*5);st.vx*=q;st.vz*=q}}}
    st.agl=st.y-g2;const w=st.ground;st.ground=st.agl<.12&&st.vy<=.4&&Math.hypot(st.vx,st.vz)<3&&!r2;if(st.rp3&&!st.folding&&st.agl<.12&&st.vy<=.4&&clearSea(st.x,st.z)){
     st.water=st.ground=true;st.float=1;st.splash=130;st.boatSpeed=-(st.vx*Math.sin(st.yaw)+st.vz*Math.cos(st.yaw));st.launchRise=0;fold()
-   }else if(st.ground&&!w){i.hit?.(4)}if(st.water)st.umi=st.nagasa=0;if(st.ground&&st.land&&!st.water){st.land=false;st.umi=0;i.done?.()}
+   }else if(st.ground&&!w){i.hit?.(4)}if(st.water)st.umi=st.nagasa=0;if(st.ground&&st.land&&!st.water&&st.launchRise<=0){st.land=false;st.umi=0;i.done?.()}
    const acc=cl(want-vf,-30,30)/30,gp=st.ground?1:0,sh=1-gp;st.pit+=((-vf/BOOST*.20-acc*.13)*sh-st.pit)*Math.min(1,dt*2.2);st.rol+=(cl(st.yr*(.22+Math.abs(vf)/TOP*.42),-.62,.62)*sh-st.rol)*Math.min(1,dt*2.6);const tb=sh*(.004+.004*Math.min(1,Math.abs(vf)/60));G.userData.sh=tb
    }
    const boat=st.water
    const vf=boat?st.boatSpeed:Math.hypot(st.vx,st.vz),sh=st.ground?0:1,oy=st.yaw-st.yr*dt,tb=G.userData.sh||0
-   MZ.fx(st,dt,st.rp3&&st.y<16&&clearSea(st.x,st.z));st.ky=boat&&st.ky!==undefined?st.ky+(st.y-st.ky)*Math.min(1,dt*3.2):st.y
+   MZ.fx(st,dt,st.rp3&&st.y-(S.kawa?.y(st.x,st.z)??0)<16&&clearSea(st.x,st.z));st.ky=boat&&st.ky!==undefined?st.ky+(st.y-st.ky)*Math.min(1,dt*3.2):st.y
    P.x=st.x;P.z=st.z;P.y=st.y;P.yaw=st.yaw;put();G.rotation.z+=Math.sin(st.t*3.1)*tb;G.position.y+=sh*Math.sin(st.t*1.3)*.05
    if(st.cine){
     const u=st.deploy,e=u*u*(3-2*u),zoom=st.folding?Math.min(1,st.brakeTime/.89):1
