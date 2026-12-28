@@ -6,7 +6,9 @@ const DC=100,fr=Math.fround,fc=v=>v-Math.floor(v);
 // wallm.js の hs() と同じ計算。外壁の絵の窓と、立体の窓枠の位置を合わせる
 const hs=(a,b,c)=>{let x=fc(fr(a*.1031+.017)),y=fc(fr(b*.1130+.017)),z=fc(fr(c*.0973+.017));const d=x*(z+31.32)+y*(y+31.32)+z*(x+31.32);x+=d;y+=d;z+=d;return fc((x+y)*z)};
 const FR=[[.62,.62,.60],[.045,.04,.038],[.30,.30,.30]];
+import {landBoundaries} from './meisho/land.js'
 export function detail({S,H,scene,EM,obox,quad,gbf,lin,near,roadD,crossD,inB,inP,wx,images}){
+ landBoundaries(S,H,mai.id)
  const key=(m,x,z)=>gbf(m+'|d|'+Math.floor(x/DC)+'|'+Math.floor(z/DC),x,z);
  const rng=(x,z)=>{let s=(Math.abs(Math.round(x*131+z*977))%2147483000)+1;for(let i=0;i<3;i++)s=s*16807%2147483647;return()=>(s=s*16807%2147483647)/2147483647};
  const WHITE=lin(226,226,220),STEEL=lin(150,156,158),DARK=lin(52,48,46),CONC=lin(168,165,156),GREEN=[.62,.8,.55];

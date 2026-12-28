@@ -46,7 +46,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:none}
 #go{display:none;background:#ffd84a;color:#1b2a40;font-size:20px;font-weight:700;border-radius:10px;min-height:60px;padding:0 30px;margin:auto}
 #how{font-size:14px;margin:0}#err{color:#fff3b0}
 body:not(.car) .cr,body.car .wk,body.fly .wk,body:not(.fly) #sora,body:not(.fly) .sk,body.wait .hud{display:none!important}#sora{position:fixed;left:calc(24px + var(--sl));width:150px;bottom:calc(84px + var(--sb));text-align:center;color:#fff;text-shadow:0 1px 5px #000a;pointer-events:none;font-variant-numeric:tabular-nums}#sora b{font-size:38px;line-height:1}#sora span{font-size:13px}#sora i{display:block;font:600 18px/1.5 sans-serif}
-@media(max-height:430px){#sky{top:calc(72px + var(--st));right:calc(118px + var(--sr))}#map{width:92px;height:92px}#tm{top:calc(14px + var(--st));right:calc(118px + var(--sr))}#off{bottom:calc(128px + var(--sb))}#view{bottom:calc(128px + var(--sb))}#stick{width:112px;height:112px}#load{gap:8px}#load h1{font-size:32px;padding:10px 24px}#bar{margin-top:14px}}
+body:not(.pc) #ban{position:absolute;left:0;right:0;bottom:calc(8px + var(--sb))}@media(max-height:430px){#kawatta{position:absolute;left:calc(16px + env(safe-area-inset-left));top:12px;width:30vw;text-align:left}#sky{top:calc(72px + var(--st));right:calc(118px + var(--sr))}#map{width:92px;height:92px}#tm{top:calc(14px + var(--st));right:calc(118px + var(--sr))}#off{bottom:calc(128px + var(--sb))}#view{bottom:calc(128px + var(--sb))}#stick{width:112px;height:112px}#load{gap:8px}#load h1{font-size:32px;padding:10px 24px}#bar{margin-top:14px}}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
 :focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
 details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}details p{overflow-wrap:anywhere}@media (orientation:landscape){body.car #top{max-width:26vw;padding:6px 9px}body.car #road,body.car #near{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.car #road{font-size:clamp(12px,1.95vw,17px)}}
@@ -96,7 +96,7 @@ body.pad #stick,body.pad #gas,body.pad #brk,body.pad #ride,body.pad #run,body.pa
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
 <button id="gear" class="r hud" aria-label="設定">設定</button>
 <dialog id="settings" aria-label="設定">
-<header>設定 <small>1.11</small><button>もどる</button></header>
+<header>設定 <small></small><button>もどる</button></header>
 <section></section>
 <p id="padHelp"></p><p>設定は自動保存されます。水辺と地図の外には進めません。</p>
 <footer></footer>

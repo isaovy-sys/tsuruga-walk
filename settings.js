@@ -36,7 +36,7 @@ export function options(store){
    full.onclick=()=>window.fukuiPC.full(full.textContent==='全画面にする').then(show)
    end.textContent='ゲームを終了';end.onclick=()=>window.fukuiPC.quit()
    const gl=document.getElementById('c').getContext('webgl2'),x=gl?.getExtension('WEBGL_debug_renderer_info'),name=x?String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)):''
-   info.textContent='PC版 '+window.fukuiPC.version+'　使用中：'+(name.match(/(?:GeForce|Radeon|Intel|Arc)[^(,/]*/)?.[0].trim()||'標準')+'。人の数や描く距離は、画質を変えて開きなおすと変わります。'
+   info.textContent='使用中：'+(name.match(/(?:GeForce|Radeon|Intel|Arc)[^(,/]*/)?.[0].trim()||'標準')+'。人の数や描く距離は、画質を変えて開きなおすと変わります。'
    update.append(full,end,info)
   }else if(location.hostname==='appassets.androidplatform.net'){
    const link=document.createElement('a')
