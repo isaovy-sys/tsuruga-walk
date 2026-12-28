@@ -1,5 +1,5 @@
 // 本物の車種の形（公開されている3Dモデルを軽くした物）を、まとめて1回で描く
-import * as T from 'three';import {driverDoor,passengerDoors} from './door.js';import {yasu,mawasu} from './iki.js';import {shell} from './rp3-room.js';import {spada} from './rp3.js';import {details} from './car-detail.js';import {CITY,CITY_GL} from './optics.js';import {mobile,cv,tex} from './tex.js';
+import * as T from 'three';import {floats,marineDrop,retractWheels} from './rp3-marine.js';import {rotorKit} from './rp3-air.js';import {driverDoor,passengerDoors} from './door.js';import {yasu,mawasu} from './iki.js';import {shell} from './rp3-room.js';import {spada} from './rp3.js';import {details} from './car-detail.js';import {CITY,CITY_GL} from './optics.js';import {mobile,cv,tex} from './tex.js';
 const lin=(r,g,b)=>{const c=new T.Color().setRGB(r/255,g/255,b/255,T.SRGBColorSpace);return[c.r,c.g,c.b]};
 // 材質：0塗装 1ガラス 2黒い樹脂 3メッキ 4前照灯 5尾灯 6タイヤ 7ホイール 8ナンバー 9橙 10そのほか → [色,粗さ,金属,光り方]
 const MT=[[[255,255,255],.235,.15,0],[[15,20,24],.03,0,0],[[17,18,20],.55,0,0],[[205,208,212],.16,1,0],[[214,220,226],.08,.55,.5],[[122,8,8],.14,.1,1],[[16,16,17],.9,0,0],[[150,154,160],.3,.75,0],[[236,238,236],.45,0,0],[[214,96,14],.2,0,0],[null,.5,.1,0],
@@ -88,15 +88,18 @@ export async function fleet(url,wx,WU){
  // 自車と同じ順で車体を傾け、車輪・影・灯火も同じ行列から配置する。
  const pose=(m,x,y,z,yaw,pitch=0,bank=0)=>m.makeRotationFromEuler(E.set(pitch,yaw,bank,'YXZ')).setPosition(x,y,z);
  let i=0,sh=0;const one=(k,q,m,h,l)=>{B.setGeometryIdAt(i,K[k].g[q]);B.setMatrixAt(i,m);setC(i,h,l);B.setVisibleAt(i,true);i++};
- const whl=(k,m,h,l,sp,st)=>{const z=K[k];for(const w of z.wp){E.set(w[0]>0?sp:-sp,(w[0]>0?Math.PI:0)+(w[2]<0?st:0),0,'YXZ');Mw.makeRotationFromEuler(E);Mw.setPosition(w[0],w[1],w[2]);one(k,'wheel',new T.Matrix4().multiplyMatrices(m,Mw),h,l)}};
+ const whl=(k,m,h,l,sp,st,retract=0)=>{const z=K[k];for(const w of z.wp){E.set(w[0]>0?sp:-sp,(w[0]>0?Math.PI:0)+(w[2]<0?st:0),0,'YXZ');Mw.makeRotationFromEuler(E);Mw.setPosition(w[0]*(1-.32*retract),w[1]+.21*retract,w[2]);one(k,'wheel',new T.Matrix4().multiplyMatrices(m,Mw),h,l)}};
  const shade=(k,m)=>{const z=K[k];Mw.makeScale((k==='bus'?2.5:k.startsWith('kei')||k==='every'||k==='acty'?1.48:1.78)+.42,1,z.L+.4);Mw.setPosition(0,.049,0);SH.setMatrixAt(sh++,new T.Matrix4().multiplyMatrices(m,Mw))};
- await yasu();let parkN=0;const detail=details(WU);await yasu();const rear=new T.Matrix4(),leafWorld=new T.Matrix4(),hinge=new T.Matrix4(),interior=shell(panes);detail.group.add(interior.group);
+ await yasu();let parkN=0;const detail=details(WU);await yasu();const lowered=new T.Matrix4(),rear=new T.Matrix4(),leafWorld=new T.Matrix4(),hinge=new T.Matrix4(),interior=shell(panes);detail.group.add(interior.group);const deploy=rotorKit(interior),pontoons=floats(interior.group);
  let nb=0;return{K,mesh:B,shadow:SH,bus:K.bus.m,extras:detail.group,
   // 止まっている車（たまに並べ直す）
   park(l,x,z){detail.resetPark();const R=mobile?100:230,a=[];for(const p of l){const d=Math.hypot(p.x-x,p.z-z);if(d<R)a.push([d,p])}a.sort((p,q)=>p[0]-q[0]);i=0;sh=0;for(const[d,p]of a){const nr=d<D1,n=nr?5:1;if(i+n>NP)break;pose(p.m??=new T.Matrix4(),p.x,p.y,p.z,p.r,p.pitch,p.bank);if(nr){one(p.k,'near',p.m,p.c,0);whl(p.k,p.m,p.c,0,1,0)}else one(p.k,d<D2?'mid':'far',p.m,p.c,0);if(d<110)shade(p.k,p.m);if(d<28)detail.plate(p.k,p.m,Math.trunc(p.x*7+p.z*3)||1)}detail.savePark();parkN=sh;for(;i<NP;i++)B.setVisibleAt(i,false)},
   begin(){interior.group.visible=false;detail.begin();i=NP;sh=parkN;nb=0},
   car(k,x,y,z,yaw,h,l,d,sp=0,st=0,id=1,pitch=0,bank=0){pose(M,x,y,z,yaw,pitch,bank);if(k==='bus'){if(nb<4){K.bus.m.setMatrixAt(nb++,M);shade(k,M);detail.car(k,M,l,d,id)}return}const nr=d<D1*1.25,n=nr?5:1;if(i+n>NP+ND-6)return;detail.car(k,M,l,d,id);if(nr){one(k,'near',M,h,l);whl(k,M,h,l,sp,st)}else one(k,d<D2*1.3?'mid':'far',M,h,l);if(d<130)shade(k,M)},
-  own(k,m,h,l,sp,st,angle=0,open={}){if(k==='rp3'){interior.group.visible=true;interior.group.matrix.copy(m);interior.group.matrixWorldNeedsUpdate=true;interior.steering.rotation.z=st*10.6;const sash=interior.sash;sash.matrix.makeRotationY(angle).setPosition(.797,0,-1.016).multiply(pivot);sash.matrixWorldNeedsUpdate=true;one(k,'door',swingMatrix.multiplyMatrices(m,sash.matrix),h,l)
+  own(k,m,h,l,sp,st,angle=0,open={},flight=null){if(k==='rp3'){
+   // 波の物理座標はそのままに、水中翼の伸長時だけ車体を下げる。
+   if(flight?.foil){m=lowered.copy(m);m.elements[13]-=marineDrop(flight)}
+   interior.group.visible=true;interior.group.matrix.copy(m);interior.group.matrixWorldNeedsUpdate=true;interior.steering.rotation.z=st*10.6;const sash=interior.sash;sash.matrix.makeRotationY(angle).setPosition(.797,0,-1.016).multiply(pivot);sash.matrixWorldNeedsUpdate=true;one(k,'door',swingMatrix.multiplyMatrices(m,sash.matrix),h,l)
    const {left,right,gate,leaf}=interior.doors
    for(const [s,key,part] of [[-1,'left',left],[1,'right',right]]){
     const u=open[key]||0,t=Math.min(1,u*4),v=Math.max(0,(u-.15)/.85)
@@ -104,11 +107,12 @@ export async function fleet(url,wx,WU){
    }
    gate.matrix.makeRotationX(-1.78*(open.up||0)).setPosition(0,1.731,2.31).multiply(hinge.makeTranslation(0,-1.731,-2.31))
    leaf.matrix.makeRotationY(-1.46*(open.side||0)).setPosition(-.638,0,2.368).multiply(hinge.makeTranslation(.638,0,-2.368)).premultiply(gate.matrix)
+   deploy(flight);pontoons(flight)
    for(const key in interior.doors){
     const part=interior.doors[key];part.matrixWorldNeedsUpdate=true
     one(k,key,swingMatrix.multiplyMatrices(m,part.matrix),h,l)
    }
    for(const update of interior.stays)update()
    rear.multiplyMatrices(m,gate.matrix);leafWorld.multiplyMatrices(m,leaf.matrix)
-  }detail.car(k,m,l,0,0,true,k==='rp3'?leafWorld:m,k==='rp3'?rear:m);one(k,'near',m,h,l);whl(k,m,h,l,sp,st);shade(k,m)},
+  }detail.car(k,m,l,0,0,true,k==='rp3'?leafWorld:m,k==='rp3'?rear:m);one(k,'near',m,h,l);whl(k,m,h,l,sp,st,retractWheels(flight));if(!flight||flight.ground&&!flight.water)shade(k,m)},
   end(){detail.end();K.bus.m.count=nb;K.bus.m.instanceMatrix.needsUpdate=true;K.bus.m.material.emissiveIntensity=WU.night.value*.35;for(;i<NP+ND;i++)B.setVisibleAt(i,false);SH.count=sh;SH.instanceMatrix.needsUpdate=true}}}

@@ -48,5 +48,7 @@ export function swing(C,dt){
  }
  const [fixed,hatch]=split(body,[v=>v[2]-2.17,v=>v[1]-.355,v=>1.731-v[1],...[-1,1].flatMap(s=>[v=>.638-s*v[0],v=>.684-.057*v[1]-s*v[0]])])
  ;[parts.gate,parts.leaf]=split(hatch,[v=>.222-v[0],v=>1.697-v[1]])
- return [fixed,parts]
+ const [frame,panels]=split(fixed,[v=>v[1]-1.8245,v=>v[2]+.31,v=>.72-v[2],v=>.326-v[0],v=>.326+v[0]])
+ ;[parts.roofR,parts.roofL]=split(panels,[v=>-v[0]])
+ return [frame,parts]
 }
