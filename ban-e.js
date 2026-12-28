@@ -1,7 +1,7 @@
 import {BAN} from './ban.js'
 // 版の番号と更新した日時を、題の画面と設定に出す。変わった後の最初の1回だけ、変わったことも出す
 export const NA='Ver.'+BAN.v+'　'+BAN.at+' 更新'
-const pc=!!window.fukuiPC,ura=/[?&]ura=/.test(location.search),K=(window.fukuiMachi?'tsuruga':'fukui')+'-ban';let L=null,S=null,J=''
+const pc=!!window.fukuiPC,ura=/[?&]ura=/.test(location.search),K=(window.fukuiMachi?.k||'fukui')+'-ban';let L=null,S=null,J=''
 export function jotai(t){J=t;if(S)S.textContent=t?'　'+t:''}
 export function hyouji(){if(L||ura)return;const load=document.getElementById('load');if(!load)return
  L=document.createElement('p');L.id='ban';S=document.createElement('b');L.append(NA,S);L.style.cssText='margin:0;font-size:13px;font-weight:600;line-height:1.6;text-shadow:0 1px 4px #000';load.append(L);jotai(J)

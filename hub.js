@@ -2,10 +2,10 @@
 import * as T from 'three'
 import {SKY,SKYGL} from './wallm.js'
 import {CITY,CITY_GL} from './optics.js'
-import {cv,tex,mobile} from './tex.js'
+import {cv,tex,mobile,ato} from './tex.js'
 
 function panels(){
- const c=cv(2048,2048),g=c.getContext('2d'),map=tex(c,true,false),cache=new Map()
+ const c=cv(2048,2048),g=c.getContext('2d'),map=ato(tex(c,true,false)),cache=new Map()
  let i=0,seed=421
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  function cell(j,h,fn){

@@ -13,6 +13,8 @@ export const karu=mobile?Math.min(2,+globalThis.fukuiKaru||0):0
 export function chijime(c,k=karu?.35:.5){if(!mobile)return c;const o=cv(Math.round(c.width*k),Math.round(c.height*k)),g=o.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,0,0,o.width,o.height);c.width=c.height=1;return o}
 // 画面へ渡したら手元の紙を空ける。後から描きかえる絵には使わない
 export function akeru(t){if(mobile)t.onUpdate=()=>{t.onUpdate=null;const i=t.image;if(i?.getContext)i.width=i.height=1;else if(i?.close)i.close();else if(i?.data)i.data=null};return t}
+// 街を作りながら描き足す大きな紙：後で と印を付け、街ができたら game.js の shimau でまとめて縮めて空ける（スマホだけ）
+const ATO=[];export const ato=t=>{if(mobile)ATO.push(t);return t};export function shimau(){for(const t of ATO.splice(0)){t.image=chijime(t.image,karu?.4:.5);t.needsUpdate=true;akeru(t)}}
 export function noise(g,w,h,n,a,sz=2){for(let i=0;i<n;i++){const v=rnd()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${rnd()*a})`;const s=R(.5,sz);g.fillRect(rnd()*w,rnd()*h,s,s)}}
 function facade(B,F,pw,ph,base,draw,o={}){
  const w=B*pw*S,h=F*ph*S,C=cv(w,h),E=cv(w,h),M=cv(w,h),c=C.getContext('2d'),e=E.getContext('2d'),m=M.getContext('2d');

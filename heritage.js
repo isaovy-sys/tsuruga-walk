@@ -1,4 +1,4 @@
-import * as T from 'three';import {own} from './jinja.js';
+import * as T from 'three';import {own} from './jinja.js';import {ato} from './tex.js';
 // 現地の建物輪郭に合わせた局所座標。正面は +v。
 export function heritage({S,H,lin,roadD,inst,EM,bark},{gbf,obox,quad,blk},walks){
  const clay=lin(65,67,66),wood=lin(89,58,38),cedar=lin(152,106,68),paper=lin(230,225,206),dark=lin(44,38,32),stone=lin(153,149,139),jade=lin(157,191,161),glass=lin(51,68,66),white=lin(248,245,228);
@@ -167,7 +167,7 @@ export function heritage({S,H,lin,roadD,inst,EM,bark},{gbf,obox,quad,blk},walks)
  }
  // 館名、園名。表面だけに文字を描き、裏面には台板を残す。
  const atlas=document.createElement('canvas');atlas.width=2048;atlas.height=2048;
- const ctx=atlas.getContext('2d'),tex=new T.CanvasTexture(atlas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+ const ctx=atlas.getContext('2d'),tex=ato(new T.CanvasTexture(atlas));tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
  EM.place=new T.MeshStandardMaterial({map:tex,vertexColors:true,roughness:.68,emissiveMap:tex,emissive:0x222222});
  let slot=0;
  function label(q,name,w,h,u,v,y,C='#33443c'){

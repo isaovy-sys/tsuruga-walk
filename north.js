@@ -1,6 +1,6 @@
 // 福井駅から大和田へ。向きは建物の外周を基準にし、文字は正面から左→右。
 import * as T from 'three'
-import {cv,tex} from './tex.js'
+import {cv,tex,ato} from './tex.js'
 const brands=[
  ['TRETAS','#283439','#fff',''],['グリーンホール','#155742','#fff','GREEN HALL'],
  ['Lpa','#004677','#fff','LOVELY PARTNER'],['APITA','#f6f1e8','#bd1f32','アピタ大和田店'],
@@ -57,7 +57,7 @@ export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk})
   g.restore()
   return [[3,125],[509,125],[509,3],[3,3]].map(([a,b])=>[(a+x)/2048,1-(b+y)/3200])
  })
- const t=tex(c,true,false)
+ const t=ato(tex(c,true,false))
  EM.northern=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,roughness:.49,vertexColors:true,emissiveIntensity:0})
  S.signM.push(EM.northern)
  function frame(x,z,n,m,y=H(x,z)){

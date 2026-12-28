@@ -1,5 +1,5 @@
 // 駅前のほかの、目印になる場所：電車通りのアーケード、西武、片町の門、越前開発駅、そよら福井開発、足羽神社の鳥居。形と色は写真を見て自分で作ったもの
-import * as T from 'three';import {tex,cv,rnd,mobile} from './tex.js';import {merge,box,cyl,paint} from './models.js';
+import * as T from 'three';import {tex,cv,rnd,mobile,ato} from './tex.js';import {merge,box,cyl,paint} from './models.js';
 export function machi(X,k){const{S,H,scene,inst,G,EM,M,wx,near}=X,{obox,gbf,wall,cap,quad,lin,blk,W3}=k;const wh=lin(236,238,236),F='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif';
  const add=(g,m,far=0,x=0,z=0)=>{const o=new T.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(far)S.lod.push([o,x,z,far]);return o};
  // ---- 文字の板（1枚の絵にまとめる）
@@ -14,7 +14,7 @@ export function machi(X,k){const{S,H,scene,inst,G,EM,M,wx,near}=X,{obox,gbf,wall
  put('mag',310,560,190,150,(w,h)=>{bg('#c51a7c',w,h);g.fillStyle='#fff';g.font='800 40px Arial,sans-serif';g.fillText('AEON',w/2,h/2)});
  put('sta',0,820,500,60,(w,h)=>{bg('#ffffff',w,h);g.fillStyle='#20304a';g.font=`700 34px ${F}`;g.fillText('えちぜん鉄道　のりば',w/2,31)});
  put('sat',510,780,500,90,(w,h)=>{bg('#5b2a16',w,h);g.fillStyle='#f6e7c0';g.font=`800 56px ${F}`;g.fillText('足 羽 神 社',w/2,46)});
- const t=tex(c,true,false),sm=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide});S.signM.push(sm);const P=[];
+ const t=ato(tex(c,true,false)),sm=new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide});S.signM.push(sm);const P=[];
  const pl=(n,w,h,x,y,z,nx,nz)=>{const g=new T.PlaneGeometry(w,h),u=R[n],a=g.attributes.uv;for(let i=0;i<4;i++)a.setXY(i,u[0]+(u[2]-u[0])*a.getX(i),u[1]+(u[3]-u[1])*a.getY(i));g.rotateY(Math.atan2(nx,nz));g.translate(x,y,z);P.push(paint(g,'#fff'))};
  // ---- 電車通りのアーケード：歩道の上の、白い鉄骨と明かりを通す屋根
  {const rf=lin(206,222,220),pp=[];for(const r of S.roads){if(r.n!=='駅前電車通り')continue;let ac=3;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=r.L[i]-r.L[i-1];if(l<1)continue;const u=(b[0]-a[0])/l,v=(b[1]-a[1])/l,lx=v,lz=-u,n=Math.ceil(l/3);for(let q=0;q<n;q++){const s=(q+.5)*l/n,st=l/n,o0=r.w/2+.45,o1=o0+3.4,Q=o=>[a[0]+u*s+lx*o,a[1]+v*s+lz*o],m=Q((o0+o1)/2);if(m[0]>-238||m[0]<-506||u>0&&m[0]>-352)continue;if(S.rg.at(...m).some(e=>e.r!==r&&e.r.c<=6&&near(e,...m)[0]<e.r.w/2+1.6))continue;const y=H(...m)+4.05,e=gbf('plain',...m),f=Q(o0);

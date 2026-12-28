@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>the敦賀</title><script>window.fukuiMachi='-3_9'</script>
+<title>the敦賀</title><script>window.fukuiMachi={"k":"tsuruga","m":"-3_9","l":["-3_9"]}</script>
 <script>// 裏で用意している画面では decode() が表示されるまで終わらない。読み終わりだけを待つ
 if(/[?&]ura=/.test(location.search))HTMLImageElement.prototype.decode=function(){const i=this;return i.complete&&i.naturalWidth?Promise.resolve():new Promise((ok,no)=>{i.addEventListener('load',()=>ok(),{once:true});i.addEventListener('error',()=>no(Error('絵が読めない '+i.src.slice(-40))),{once:true})})}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -37,8 +37,8 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:none}
 #menu>div{max-width:760px;margin:auto}#menu header{display:flex;justify-content:space-between;align-items:center;gap:12px}#menu h1{font-size:23px;margin:0}
 #close{background:#fff;color:var(--b2);border-radius:8px;padding:0 18px;min-height:46px;font-weight:700}
 #big{width:100%;aspect-ratio:1.55;border-radius:8px;border:2px solid #fff;margin:12px 0 6px;display:block;background:#dfe3dc;touch-action:manipulation}
-#pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px;padding:0;margin:10px 0;list-style:none}
-#pl button{width:100%;min-height:62px;text-align:left;background:var(--b);border:2px solid #ffffff70;border-radius:8px;padding:8px 12px;touch-action:pan-y}#pl b{display:block;font-size:16px}#pl small{font-size:13px;font-weight:500;opacity:.9}#pl .ok b::after{content:"　発見ずみ";font-size:13px;color:#ffe27a}
+#pl,#bs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px;padding:0;margin:10px 0;list-style:none}
+#pl button,#bs button{width:100%;min-height:62px;text-align:left;background:var(--b);border:2px solid #ffffff70;border-radius:8px;padding:8px 12px;touch-action:pan-y}#pl b,#bs b{display:block;font-size:16px}#pl small{font-size:13px;font-weight:500;opacity:.9}#pl .ok b::after{content:"　発見ずみ";font-size:13px;color:#ffe27a}
 #menu p{font-size:13px;font-weight:500;margin:6px 0}#menu a{color:#cfe2ff}.opt{display:flex;flex-wrap:wrap;gap:8px}.opt button{background:#0c3676;border:2px solid #ffffff70;border-radius:8px;min-height:46px;padding:0 14px}.opt button.on{background:#fff;color:var(--b2)}
 #load{position:fixed;inset:0;background:linear-gradient(#5fa1d8,#bcdcee 58%,#35506b 58.2%,#223a52);display:grid;place-content:center;text-align:center;padding:24px;gap:16px}
 #load h1{font-size:clamp(32px,9vw,54px);line-height:1.1;margin:0;padding:20px 30px}#load h1 small{display:block;font-size:16px;font-weight:600;margin-top:8px}

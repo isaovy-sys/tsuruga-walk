@@ -1,6 +1,6 @@
 // 開発・新保の目印。看板の矢印はゲーム内の道路方向から配置する。
 import * as T from 'three';
-import {west} from './bypass.js';import {cv,tex} from './tex.js';
+import {west} from './bypass.js';import {cv,tex,ato} from './tex.js';
 export function district({S,H,scene,EM,near},{gbf,obox,wall,lin,quad,RM}){
  const labels=[],plates=[],grey=lin(141,147,149),ivory=lin(232,227,211),sand=lin(165,134,108),dark=lin(55,49,46);
  const atlas=cv(2048,1024),g=atlas.getContext('2d');
@@ -173,7 +173,7 @@ export function district({S,H,scene,EM,near},{gbf,obox,wall,lin,quad,RM}){
    obox(gbf('strip',x,z),x,z,u,v,1.8,.34,h+5.93,h+6,ivory,1)
   }
  }
- const map=tex(atlas,true,false),mat=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xfff8e8,emissiveIntensity:0,roughness:.65,alphaTest:.4});
+ const map=ato(tex(atlas,true,false)),mat=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xfff8e8,emissiveIntensity:0,roughness:.65,alphaTest:.4});
  S.signM.push(mat);
  for(const [x,z,p]of plates){const m=new T.Mesh(p,mat);m.receiveShadow=true;scene.add(m);S.lod.push([m,x,z,390])}
  // 橋脚は下の車道・線路と重ならない位置を選ぶ。

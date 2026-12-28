@@ -9,7 +9,7 @@ addEventListener('beforeinstallprompt',e=>{if(alone||!$('#load'))return;e.preven
  b.style.cssText='justify-self:center;min-height:48px;padding:0 22px;border-radius:10px;background:#0f7a4d;border:2px solid #fff;font-weight:700';line.replaceChildren(b);if(!line.isConnected)$('#load').append(line);
  b.onclick=async()=>{b.disabled=true;await e.prompt();await e.userChoice.catch(()=>{});line.remove()}});
 // 重くて途中で落とされた時：どこまで進んだかを残しておき、次に開いた時に知らせて、軽くして開く（1つの町だけの版）
-if(window.fukuiMachi){const K='tsuruga-boot-2df1f3',L='tsuruga-karu-2df1f3',get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+if(window.fukuiMachi){const P0=window.fukuiMachi.k,K=P0+'-boot-1a6a82',L=P0+'-karu-1a6a82',get=k=>{try{return localStorage.getItem(k)}catch{return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
  const was=get(K);let lv=+get(L)||0;if(was){lv=Math.min(2,lv+1);set(L,lv);const p=document.createElement('p');p.id='karuMsg';p.style.cssText='margin:0;font-size:14px;font-weight:700;color:#ffd84a;line-height:1.6';p.textContent='前は「'+was+'」で止まったので、軽くして開きます（軽さ'+lv+'）';$('#load').append(p)}
  window.fukuiKaru=lv;let now='開きはじめ';const put=()=>set(K,document.hidden?null:now),t0=Date.now(),step=$('#load');put();
  new MutationObserver(()=>{const t=$('#stp')?.textContent;if($('#load')&&t&&t!==now&&!/準備ができました/.test(t)){now=t;put()}else if(!$('#load')&&!/遊/.test(now)){now='遊んでいる時';put()}}).observe(document.body,{childList:true,subtree:true,characterData:true});
@@ -23,9 +23,10 @@ async function swap(){
  const old=await sw?.getRegistration();if(!old?.waiting||!old.active)return false;
  return new Promise(done=>{const t=setTimeout(()=>done(false),4000);sw.addEventListener('controllerchange',()=>{clearTimeout(t);done(true);location.reload()},{once:true});old.waiting.postMessage('switch')})}
 // 開いた時に新しい版を確かめ、あれば受け取って、街を読みこむ前に切り替える（変わった物だけ届く）。電波が弱い時は待ちすぎず、今の版で始める
-const T0='tsuruga-swap',mati=ms=>new Promise(r=>setTimeout(r,ms));
+const T0=(window.fukuiMachi?.k||'fukui')+'-swap',mati=ms=>new Promise(r=>setTimeout(r,ms));
 async function saisin(){
  const reg=await sw?.getRegistration();if(!reg?.active||!sw.controller)return false;
+ try{if(sessionStorage.getItem('fukui-tobu'))return false}catch{} // 町から町へ移る時は待たせない
  try{if(Date.now()-(+sessionStorage.getItem(T0)||0)<90000){jotai('最新版です');return false}}catch{}
  jotai('新しい版がないか確認中');if(await Promise.race([reg.update().then(()=>1,()=>0),mati(5000).then(()=>0)])===0){jotai('つながらないので、保存した版で開きます');return false}
  const w=reg.installing||reg.waiting;if(!w){jotai('最新版です');return false}

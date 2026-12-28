@@ -1,5 +1,6 @@
 // 福井駅前のホテル（福井市大手）。看板は実名を出さず「ホテル」にする（本人の希望）。位置と大きさは地図、外観は宿の紹介写真を参考にした（屋上を囲む白い看板、上2階が白・中がベージュ・1階が濃い灰色）。
 // 写真に写っていない北東・南東の面は、同じ作りと推定
+import {ato} from '../tex.js'
 export const info={名前:'駅前のホテル',枚:'0_0',原点:[-29.8,-92.4],消す:[[9.8,-2.6],[27.8,-5.5]],木:[]}
 export function keidai(T,H){
  const G=new T.Group(),W=23.3,L=29.3,ux=.7686,uz=.6398,y=Math.max(H(0,0),H(W*ux,W*uz))+.05
@@ -20,7 +21,7 @@ export function keidai(T,H){
  R(1340,480,680,90,'#55565a');g.fillStyle='#d9b25a';g.font='700 62px "Courier New",monospace';g.textAlign='center';g.fillText('HOTEL',1680,527);e.fillStyle='#d9b25a';e.font=g.font;e.textAlign='center';e.textBaseline='middle';e.fillText('HOTEL',1680,527)
  {const x=1340,y=580;R(x,y,130,400,'#f4f5f6');R(x,y+300,130,100,BL);g.fillStyle=BL;g.font='800 62px '+MIN;[...'ホテル'].forEach((c,i)=>g.fillText(c,x+65,y+58+i*88));e.drawImage(cv,x,y,130,400,x,y,130,400)}
  const COL={wh:'#e4e1da',be:'#a39274',lo:'#96866b',gd:'#4c4d4f',ln:'#efece5',rf:'#8f9193',st:'#6a6d70',bl:BL,sd:'#b9ab8d'};const K={};Object.entries(COL).forEach(([k,c],i)=>{R(i*70,900,70,70,c);K[k]=[i*70+35,935]})
- const mk=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t},tx=mk(cv),te=mk(cn),pos=[],nor=[],uv=[],ix=[]
+ const mk=c=>{const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return ato(t)},tx=mk(cv),te=mk(cn),pos=[],nor=[],uv=[],ix=[]
  const quad=(q,n,r)=>{const i=pos.length/3,t=r.length===2?[r,r,r,r]:[[r[0],r[3]],[r[2],r[3]],[r[2],r[1]],[r[0],r[1]]],N=P(n[0],n[2]);q.forEach((p,j)=>{const[X,Z]=P(p[0],p[2]);pos.push(X,y+p[1],Z);nor.push(N[0],n[1],N[1]);uv.push(t[j][0]/2048,1-t[j][1]/1024)});ix.push(i,i+1,i+2,i,i+2,i+3)}
  // 四つの面。s=0正面 1右 2裏 3左。a,b＝外から見た左右の位置、o＝壁からの出
  const LEN=[W,L,W,L],at=(s,a,o)=>s===0?[a,-o]:s===1?[W+o,a]:s===2?[W-a,L+o]:[-o,L-a],NV=[[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]]

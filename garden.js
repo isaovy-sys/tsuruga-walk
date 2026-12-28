@@ -1,7 +1,7 @@
 // 駅前の恐竜広場。岩の形、低木、足跡、見学用の案内板をまとめて描く。
 import * as T from 'three';
 import {box,cyl,merge,paint} from './models.js';
-import {cv,tex,mobile} from './tex.js';
+import {cv,tex,mobile,ato} from './tex.js';
 const tau=2*Math.PI;
 let seed=271;
 const random=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -134,7 +134,7 @@ export function stoneGarden(k,add,rock,ring,seg){
   for(let j=0;j<4;j++)uv.setXY(j,(i%2+uv.getX(j))*.5,(1-(i>>1)+uv.getY(j))*.5);
   sign.translate(0,0,.0255);sign.rotateX(-tilt);labels.push(set(sign,x,z,a,.88));
  });
- const map=tex(A,true,false),mat=new T.MeshStandardMaterial({map,roughness:.42,emissiveMap:map,emissive:0xffeed6});
+ const map=ato(tex(A,true,false)),mat=new T.MeshStandardMaterial({map,roughness:.42,emissiveMap:map,emissive:0xffeed6});
  S.signM.push(mat);put(merge(labels),mat,false,85);
  const rockMat=wx(mineral,.8,.55);put(stoneUV(merge(stones)),rockMat,true,mobile?275:420);
  put(merge(curbs),wx(new T.MeshStandardMaterial({vertexColors:true,roughness:.85}),.76,.48));

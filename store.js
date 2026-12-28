@@ -1,5 +1,6 @@
 // 地図にある飲食店や商店を、種類ごとの店構えにする。一覧は stores.json（tools/stores.mjs で作る）。
 // 絵は1枚にまとめ、壁の前に薄い店先・ひさし・店名の板・のれん・ちょうちん・置き看板を足す
+import {insideDetail,streetDetail} from './meisho/roji-area.js'
 import {mai,mise} from './mai.js';
 import * as T from 'three';import {cv,tex,mobile,akeru} from './tex.js';import {chains,chainWall,which} from './chain.js';import {ADD,LAB} from './shop-data.js';
 // 種類ごとの [壁, 腰壁, 枠, 奥の明かり, 窓の形, 戸の形, 店名の板の色と字の色（複数から選ぶ）, ひさし, のれん, ちょうちん, 置き看板]
@@ -60,6 +61,7 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
   if(E==='L'){pane(K,3.75,.12,1.5,2.05,fr,k,2,true);R(3.75,.12,1.5,.5,mixc(ws,1.5));R(4.42,1,.04,.24,'#c8a868');R(4.56,1,.04,.24,'#c8a868');R(5.48,1.15,.3,.62,'#f1ead6');for(let y=0;y<6;y++)R(5.52,1.22+y*.085,.22,.022,'#54402e')}
   else if(E==='W'){R(4,.05,1.02,2.2,fr);R(4.07,.1,.88,2.08,K===2?'#5a2436':'#7a4c2c');for(const y of[.25,1.2])R(4.17,y,.68,.75,K===2?'#48192a':'#8d5c37');glow(4.3,1.35,.42,.5,k);R(4.84,1,.05,.3,'#d8b45c');if(K===7){pane(K,5.2,.7,.62,1.4,fr,k,1);pane(K,3.2,.7,.62,1.4,fr,k,1)}else{C(3.6,1.7,.09,'#ffd0ea');R(5.3,1.2,.42,.55,'#ffd8ef');for(let y=0;y<4;y++)R(5.35,1.27+y*.11,.32,.03,'#7a3060')}}
   else{pane(K,3.4,.06,2.2,2.28,fr,k,1);R(4.48,.06,.04,2.28,fr);for(const x of[3.4,4.52]){R(x,.06,1.08,.07,fr);R(x,1.02,1.08,.07,K===9?'#e8622a':'#e9eef0')}shine(3.4,.06,2.2,2.28);if(K!==9)R(3.5,1.25,.3,.42,'#f7f5ee')}
+  if(mai.home)insideDetail(g,K,W)
   g.restore()});
  // のれん（256×128）と縦の絵（128×256）
  for(let i=0;i<6;i++){const[b,f]=NC[i];g.save();g.translate(i*256,2048);g.fillStyle=b;g.fillRect(4,0,248,122);g.fillStyle='#0004';for(let k=1;k<4;k++)g.fillRect(k*62+2,34,3,90);g.fillStyle='#caa468';g.fillRect(0,0,256,6);g.fillStyle=f;g.font=`900 50px ${MF}`;g.textAlign='center';g.textBaseline='middle';g.fillText(NW[i],128,72,228);g.restore()}
@@ -94,6 +96,7 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
   if(D0[9]>=0){face(da-.82,da+.82,1.58,2.2,dp+.13,D0[9]*256,2048,256,124,dp+.1);box('trim',da,dp+.1,1.8,.035,2.19,2.225,hx('#b08a50'))}
   const free=(a,d)=>{const[X,Z]=P(a,d);return roadD(X,Z)>.45&&!inB(X,Z)};
   for(let i=0;i<Math.min(D0[10],n3+1);i++){const a=i%2?da-1.16:da+1.16+(i>>1)*.62;if(Math.abs(a)>w/2-.1)continue;const c=K===4?12:i%3===2?13:11,G=key('store',...P(a,.6)),h=[[1.62,.1],[1.7,.17],[2.06,.17],[2.14,.1]],O=.62;for(let k=0;k<8;k++){const A=k*.7854,B=A+.7854,f=[Math.cos(A),Math.sin(A),Math.cos(B),Math.sin(B)];for(let t=0;t<3;t++){const v=(C1,S1,[Y,R1],U1)=>{const[X,Z]=P(a+C1*R1,O+S1*R1);return G.v(X,y+Y,Z,U*C1+nx*S1,0,V*C1+nz*S1,(c*128+4+U1*120)/2048,1-(2304+252-(Y-1.62)/.52*248)/2560,W1)},u0=k%4/4;G.q(v(f[0],f[1],h[t],1-u0),v(f[2],f[3],h[t],.75-u0),v(f[2],f[3],h[t+1],.75-u0),v(f[0],f[1],h[t+1],1-u0))}}}
+  if(mai.home)streetDetail({K,D0,w,top,da,mw,n3,dr,box,hx,fr,bw,ty,bh,free})
   // 置き看板、ビールケースや鉢植え、床屋の柱
   const sd=da+(da>0?-1:1)*1.5;if(D0[11]>=0&&D0[11]<10&&free(sd,1.15)){box('trim',sd,1.15,.5,.24,0,1.16,hx('#24221f'));for(const t of[1.28,1.02])face(sd-.23,sd+.23,.1,1.12,t,D0[11]*128,2304,128,256)}
   if(K===12&&n3>1){const a=da-1.32;for(const[dx,dd]of[[0,.36]]){face(a-.09,a+.09,1.1,1.95,dp+.2,1280,2304,128,256);box('trim',a,dp+.12,.22,.2,1.95,2.03,lin(190,194,196));box('trim',a,dp+.12,.22,.2,1.02,1.1,lin(190,194,196))}}

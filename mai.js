@@ -2,11 +2,12 @@
 // どの枚も、枚の中の座標は同じ範囲（東西 -2200〜4200、南北 -5200〜1600）。全体の座標＝枚の中の座標＋(ox,oz)
 import {sen} from './senro.js'
 export const SX=4800,SZ=5200
-// 1つの町だけの版（tools/tsuruga.mjs が index.html に window.fukuiMachi を書く）。無ければ福井駅から
-export const MACHI=globalThis.fukuiMachi||null,HAJIME=MACHI||'0_0'
-const MA={'-3_9':{v:1,m:'-3_9',x:1079,z:-548,y:5,yaw:-2.3,cx:1066,cz:-566,cyaw:.8,car:0,first:0,se:1,we:0,tm:0,place:'敦賀駅 西口',sub:'駅前の広場からスタート',goal:null}}
-export const hajime=(se,we,y)=>MACHI?{...MA[MACHI],se,we,y}:{v:1,x:-77,z:-58,y,yaw:Math.atan2(-.954,-.3),cx:0,cz:0,cyaw:0,car:0,first:0,se,we,tm:0,place:'福井駅 西口',goal:null},hajimeAt=()=>MACHI?MA[MACHI]:{x:-77,z:-58,place:'福井駅 西口',sub:'恐竜たちのいる広場からスタート'}
-export const mai={id:'0_0',home:true,ox:0,oz:0,base:'',list:new Set([HAJIME])}
+// 町ごとのスマホ版（tools/tsuruga.mjs が index.html に window.fukuiMachi={k:名前,m:始まりの枚,l:[入っている枚]} を書く）。無ければ福井駅から
+export const MACHI=globalThis.fukuiMachi||null,HAJIME=MACHI?.m||'0_0',KEY=MACHI?MACHI.k+'-':'fukui-'
+const MA={'-3_9':{v:1,m:'-3_9',x:1079,z:-548,y:5,yaw:-2.3,cx:1066,cz:-566,cyaw:.8,car:0,first:0,se:1,we:0,tm:0,place:'敦賀駅 西口',sub:'駅前の広場からスタート',goal:null},
+ '1_-5':{v:1,m:'1_-5',x:3350,z:-630,y:5,yaw:Math.PI,cx:0,cz:0,cyaw:0,car:0,first:0,se:1,we:0,tm:0,place:'大聖寺駅',sub:'駅前からスタート',goal:null}}
+export const hajime=(se,we,y)=>MA[MACHI?.m]?{...MA[MACHI.m],se,we,y}:{v:1,x:-77,z:-58,y,yaw:Math.atan2(-.954,-.3),cx:0,cz:0,cyaw:0,car:0,first:0,se,we,tm:0,place:'福井駅 西口',goal:null},hajimeAt=()=>MA[MACHI?.m]?MA[MACHI.m]:{x:-77,z:-58,place:'福井駅 西口',sub:'恐竜たちのいる広場からスタート'}
+export const mai={id:'0_0',home:true,ox:0,oz:0,base:'',list:new Set(MACHI?.l||[HAJIME])}
 export function use(id){const[i,j]=id.split('_').map(Number);Object.assign(mai,{id,home:id==='0_0',ox:i*SX,oz:j*SZ,base:id==='0_0'?'':'ken/'+id+'/'})}
 // 枚の一覧。無い版（ブラウザ・スマホ）では福井の一枚だけになる
 export async function open(){if(MACHI)return;try{const r=await fetch('ken/mai.json');if(r.ok){mai.list=new Set(await r.json());mai.list.add('0_0')}}catch{}}
