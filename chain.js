@@ -1,7 +1,7 @@
 // 地元のチェーン店とコンビニを、実際の店の色・看板の並び・のれん・ひさしに似せて作る。
 // 写真は見て形と色を参考にしただけで、絵も字もここで描いている
 import {catalog,brandIndex,paintBrand,trimBrand} from './chain-brands.js';import {paintShop,detailShop} from './meisho/chain-detail.js';import {mai,mise} from './mai.js';import reviewed from './verified.js';
-import * as T from 'three';import {cv,tex,mobile,akeru,chijime,karu} from './tex.js';
+import {yasu} from './iki.js';import * as T from 'three';import {cv,tex,mobile,akeru,chijime,karu} from './tex.js';
 const JF='"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif',MF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif',RF='"Arial Black","Helvetica Neue",Arial,sans-serif';
 // 並び順が絵の場所になる。K=中の様子（store.js の種類番号） W=窓（L格子 G大きなガラス H腰窓） sg=看板の部品 [x,y,幅,高さ(px), 置く場所(-1左〜1右), 実物の高さm, 面の下からm, 前へ]
 const D=[
@@ -48,7 +48,7 @@ export function which(n,x,z,HH){
 export function chainWall(sg,q,ht){for(const s of sg)if(Math.abs(s[1]-q[0])<.4&&Math.abs(s[2]-q[1])<.4){const i=which(s[0],s[1],s[2],s[6]);if(i<0)continue;const d=D[i];if(ht<10||d.low&&/総本店/.test(s[0])){const n=parseInt(d.wall.slice(1),16);return[ht>6.5&&d.low?d.low:'wall',[n>>16,n>>8&255,n&255],lowH(d,ht)]}}return null}
 // 地図に高さが無い店は8mと仮定されているので、実際の平屋の店の高さに直す
 const lowH=(d,h)=>h>10?h:Math.min(h,d.K===13?5.6:d.K===9?4.2:4.6);
-export function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
+export async function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
  const q=mobile?(AH>CH*5?.38:.5):.8,c=cv(AW*q,AH*q),g=c.getContext('2d');g.scale(q,q);api.use(g);const{R,C,pane,mixc}=api;let s0=77;const r=()=>(s0=s0*16807%2147483647)/2147483647;
  const tx=(t,x,y,z,f,k,o={})=>{g.save();g.translate(x,y);if(o.sk)g.transform(1,0,o.sk,1,0,0);if(o.ro)g.rotate(o.ro);g.font=`${o.w||900} ${z}px ${f}`;g.textAlign=o.al||'center';g.textBaseline='middle';g.lineJoin='round';const m=g.measureText(t).width;if(o.max)g.scale(o.fit?o.max/m:Math.min(1,o.max/m),1);if(o.st){g.strokeStyle=o.st;g.lineWidth=o.lw||10;g.strokeText(t,0,0)}if(o.bold){g.strokeStyle=k;g.lineWidth=o.bold;g.strokeText(t,0,0)}g.fillStyle=k;g.fillText(t,0,0);g.restore()};
  const vt=(t,x,y,h,z,f,k,o)=>{const n=[...t];n.forEach((s,i)=>tx(s,x,y+(i+.5)*h/n.length,Math.min(z,h/n.length*.98),f,k,o))};
@@ -84,7 +84,7 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
  catalog.forEach((d,j)=>sign[start+j]=()=>paintBrand(d,{rect,tx,disc,JF,MF}))
  const nor={0:['#c9201c','#fff','やきとりの名門　秋吉'],1:['#c9201c','#fff','やきとりの名門　秋吉'],3:['#f3efe4','#1f1a18','ヨーロッパ軒　西洋御料理'],5:['#1b3566','#fff','海鮮アトム'],11:['#f3efe4','#22304e','越前そば　つるき']};
  const flg={0:['#c8221c','#ffe95a','お持ち帰り'],1:['#c8221c','#ffe95a','お持ち帰り'],2:['#f7f4ea','#1d6a3c','野菜らーめん'],3:['#7c1c2e','#fff','ソースカツ丼'],4:['#f6cf28','#2a1a1a','できたて惣菜'],5:['#1c5fae','#fff','地魚入荷'],11:['#f3efe4','#8c1d1d','越前おろしそば'],12:['#1d5a42','#fff','ピザ焼きたて'],13:['#d8361f','#fff','ピザ焼きたて']};
- D.forEach((d,i)=>{const sl=SL[i];if(sl<0)return;const ox=sl%CO*CW,oy=(sl/CO|0)*CH;g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,CW,CH);g.clip();sign[i]();
+ for(let i=0;i<D.length;i++){const d=D[i],sl=SL[i];if(sl<0)continue;await yasu();const ox=sl%CO*CW,oy=(sl/CO|0)*CH;g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,CW,CH);g.clip();sign[i]();
   // 窓と入口（幅3m×高さ2.6mずつ）
   if(d.brick)brick(0,256,1024,256,d.wall);else rect(0,256,1024,256,d.wall);g.save();g.translate(0,256);g.scale(512/3,256/2.6);
   for(const o of[0,3]){if(!d.brick||d.W==='G')R(o,0,3,d.W==='G'?.3:d.W==='H'?.8:.72,d.base);R(o,0,3,.09,'#6b6864');if(d.wood)for(const x of[o,o+1.44,o+2.88])R(x,0,.12,2.6,d.fr);if(d.wood)R(o,2.42,3,.14,d.fr)}
@@ -96,7 +96,8 @@ export function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
   if(nor[i]){const[b,f,t]=nor[i];rect(0,512,512,116,b);for(let k=1;k<6;k++)rect(k*85,536,3,92,'#0005');rect(0,512,512,7,'#a98350');tx(t,256,574,70,MF,f,{bold:3,max:480})}
   if(flg[i]){const[b,f,t]=flg[i];rect(720,512,92,256,b);rect(724,516,84,6,f);vt(t,766,530,228,64,JF,f)}
   if(d.tx){if(d.brick)brick(0,640,512,128,d.band);else stone(0,640,512,128,d.band)}
-  paintShop(g,d);g.restore()});
+  paintShop(g,d);g.restore()}
+ await yasu();
  api.use(null);const map=akeru(tex(chijime(c,karu?.6:.8),true,false)),m=EM.chain=wx(new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffeedd,emissiveIntensity:0,roughness:.5,alphaTest:.4,side:T.DoubleSide}),.35,.2);S.night.push(m);
  const W1=[1,1,1],key=(k,x,z)=>gbf(k+'|d|'+Math.floor(x/100)+'|'+Math.floor(z/100),x,z),hx=k=>{const n=parseInt(k.slice(1),16);return lin(n>>16,n>>8&255,n&255)};
  return function build(I,{name,x,z,nx,nz,sw,o,fl,HH,free}){const d=name?D[I]:unmarked[I],U=nz,V=-nx,sl=Math.max(0,SL[I]),ox=sl%CO*CW,oy=(sl/CO|0)*CH,big=d.K===13,w=Math.min(sw-.12,big?44:d.K===9?18:15),P=(a,e)=>[x+U*(o+a)+nx*e,z+V*(o+a)+nz*e];

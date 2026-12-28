@@ -35,7 +35,7 @@ export const which=()=>{try{return localStorage.getItem('fukui-katachi')||'x'}ca
 // 境内まるごとの形（www/meisho/keidai、一覧は node tools/keidai-list.mjs）。中に入っている名所は、単独の形を出さない
 const IN={kehi:['氣比神宮 大鳥居'],eiheiji:['永平寺 山門','永平寺 法堂','永平寺 唐門'],enuma:['長流亭'],kannon:['加賀大観音']},KD=[];
 // 専用の外観を作った店や建物（www/tate）。枚の番号 → ファイル
-const TATE={'3_-4':['ayatori'],'0_0':['hotel','../meisho/fukui-kencho',...['usa','jiyu','jungle','taiyo','maruyama','owada'].map(n=>'../meisho/hall-'+n),...['yu','kinsin','atom'].map(n=>'../meisho/roji-'+n)],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','../meisho/tsuruga-station','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
+const TATE={'-1_3':['../meisho/nishiyama-rail','../meisho/nishiyama-michi'],'0_-1':['../meisho/dyn-maru'],'-1_-3':['../meisho/dyn-awara','../meisho/awara-rail'],'1_1':['../meisho/asakura-mizu'],'3_-4':['ayatori'],'0_0':['hotel','../meisho/fukui-kencho',...["phoenix","ote-new","ote-old","senkyo","maru","east","teyose","hospital","kai"].map(n=>'../meisho/park-'+n),...['usa','jiyu','jungle','taiyo','maruyama','owada'].map(n=>'../meisho/hall-'+n),...['yu','kinsin','atom'].map(n=>'../meisho/roji-'+n)],'-3_9':['usa','tsuruga-minato','tsuruga-hakubutsu','../meisho/tsuruga-station','tsuruga-ryokuchi',...['ekimae','sakana','alplaza','donki','ichiriki','europe'].map(n=>'../meisho/tsuruga-'+n)]};
 const SUGI=2,within=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>z!==p[j][1]>z&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 const GOT={};export async function meishoLoad(D){{// 枚は端が1600mずつ重なっていて、端に近づくととなりの枚へ移る。となりの枚で登録した建物も、この枚に入っていれば同じ場所に出す
  let L0={};try{L0=await(await fetch('meisho/keidai/ichiran.json')).json()}catch{}const[i,j]=mai.id.split('_').map(Number),work=[];
@@ -99,6 +99,36 @@ export function nadai({S,D,scene,H,kit,images,lin,EM,M,wx,inst}){
   torii(o,h){const y=H(o.px,o.pz),r=lin(196,58,36),k=h/10.93,q={x:o.px,z:o.pz,c:0,s:1},cy=(u,v,R,a,b,c)=>{const p=at(q,u,v);lathe('plain',p[0],p[1],y,[[R*1.04,a],[R,b]],16,c)};for(const s of[1,-1]){cy(s*3.72*k,0,.44*k,-.5,8.6*k,r);cy(s*3.72*k,0,.62*k,-.5,.7*k,dk);for(const v of[1,-1]){cy(s*3.72*k,v*2.3*k,.27*k,-.5,4.6*k,r);cy(s*3.72*k,v*2.3*k,.4*k,-.5,.5*k,dk);box(q,s*3.72*k,v*2.3*k,.8*k,1.1*k,y+4.6*k,y+4.85*k,dk)}for(const t of[1.7,3.9])box(q,s*3.72*k,0,.18*k,5.4*k,y+t*k,y+(t+.34)*k,r)}box(q,0,0,9.6*k,.34*k,y+6.7*k,y+7.4*k,r);box(q,0,0,1.0*k,.4*k,y+7.4*k,y+8.9*k,lin(38,34,30));box(q,0,.22*k,.8*k,.04,y+7.5*k,y+8.8*k,lin(214,176,80));const N=16,W=6.4*k;for(const[t0,t1,d,c]of[[8.7,9.35,.62,r],[9.35,10.2,.78,r],[10.2,10.55,1.25,lin(52,54,56)]])for(let i=0;i<N;i++){const a=i/N*2-1,b=(i+1)/N*2-1,f=e=>.42*k*Math.abs(e)**2.6,ww=d===.62?W*.93:W;for(const s of[1,-1])face(q,[[a*ww,y+t0*k+f(a),s*d*k/2],[b*ww,y+t0*k+f(b),s*d*k/2],[b*ww,y+t1*k+f(b),s*d*k/2],[a*ww,y+t1*k+f(a),s*d*k/2]],c);face(q,[[a*ww,y+t1*k+f(a),-d*k/2],[b*ww,y+t1*k+f(b),-d*k/2],[b*ww,y+t1*k+f(b),d*k/2],[a*ww,y+t1*k+f(a),d*k/2]],c);face(q,[[a*ww,y+t0*k+f(a),-d*k/2],[b*ww,y+t0*k+f(b),-d*k/2],[b*ww,y+t0*k+f(b),d*k/2],[a*ww,y+t0*k+f(a),d*k/2]],c)}for(const s of[1,-1])box(q,s*3.72*k,0,1.1*k,1.1*k,y+8.45*k,y+8.72*k,dk)},
   daibutsu(o){}}
  const solid=(o,w,d,top)=>{const p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>at(o,a*w/2,b*d/2));kit.solid?.(p,top,o.y);for(let i=0;i<4;i++)kit.blk(p[i],p[(i+1)%4])}
+ // 専用モデルの描画範囲は区画より広い。範囲内だけ同じ建物の遠景用の箱を退避する。
+ function swapProxy(k,visible){
+  if(!S.far?.length||k.proxyState===visible||!k.i.消す.length||!/(park-|hall-|nishiyama-|dyn-|asakura-mizu|awara-rail)/.test(k.f))return
+  if(!k.proxies){
+   k.proxies=[]
+   for(const [dx,dz] of k.i.消す){
+    const x=k.x+dx,z=k.z+dz
+    const i=Math.floor((x+2200)/400),j=Math.floor((z+5200)/400)
+    let candidate=null,best=Infinity
+    for(let u=Math.max(0,i-1);u<=Math.min(15,i+1);u++)for(let v=Math.max(0,j-1);v<=Math.min(16,j+1);v++){
+     const mesh=S.far[u*17+v];if(!mesh)continue
+     const mat=new T.Matrix4(),p=new T.Vector3(),inv=new T.Matrix4()
+     for(let a=0;a<mesh.count;a++){
+      mesh.getMatrixAt(a,mat)
+      const el=mat.elements,r=Math.hypot(el[12]-x,el[14]-z)
+      if(r>24||r>=best||Math.abs(mat.determinant())<.01)continue
+      p.set(x,el[13],z).applyMatrix4(inv.copy(mat).invert())
+      if(Math.max(Math.abs(p.x),Math.abs(p.z))>.501)continue
+      candidate={mesh,a,mat:mat.clone()};best=r
+     }
+    }
+    if(candidate)k.proxies.push(candidate)
+   }
+  }
+  for(const {mesh,a,mat} of k.proxies){
+   mesh.setMatrixAt(a,visible?new T.Matrix4().makeScale(0,0,0):mat)
+   mesh.instanceMatrix.needsUpdate=true
+  }
+  k.proxyState=visible
+ }
  return{list,trees:list.filter(o=>o.rt).map(o=>[o.x,o.z,o.rt]),
   groups:KD,
   // 区画ごと：境内の木を足し、作った建物に重なる木・鳥居・車をよける
@@ -108,8 +138,8 @@ export function nadai({S,D,scene,H,kit,images,lin,EM,M,wx,inst}){
   draw(k,p,cx,cz){for(const q of KD)if(Math.hypot(cx-q.x,cz-q.z)<q.r+60&&q.i.消す.some(e=>within(p,q.x+e[0],q.z+e[1]))){let a=0;p.forEach((s,i)=>{const e=p[(i+1)%p.length];a+=s[0]*e[1]-e[0]*s[1]});if(Math.abs(a)>160)p.forEach((s,i)=>kit.blk(s,p[(i+1)%p.length]));return true}
    return list.some(o=>o.rb&&Math.hypot(cx-o.x,cz-o.z)<o.rb)},own:()=>false,extra(){},
   // 遠くて見えない専用の建物は描かない
-  lod(x,z,up=0){for(const k of KD)if(k.g)k.g.visible=Math.hypot(k.x-x,k.z-z)<(mobile?700:2400)+k.r*(mobile?7:14)+up*(mobile?6:14)},kei:(x,z,m=0)=>{const[i,j]=mai.id.split('_').map(Number);for(const id in KEI){const[a,b]=id.split('_').map(Number);if(KEI[id].some(k=>Math.hypot(x-k[0]-(a-i)*4800,z-k[1]-(b-j)*5200)<k[2]+m))return true}return false},
-  build(){for(const k of KD)try{const g=k.make(T,(x,z)=>H(k.x+x,k.z+z)),s=k.occ=new Set(),all=k.all=new Set(),v=new T.Vector3();g.position.x+=k.x;g.position.z+=k.z;for(const[a,b,c,d,w,y0,y1]of g.userData.ita||[])ita(k.x+a,k.z+b,k.x+c,k.z+d,w,y0,y1);for(const[a,b,c,d,y]of g.userData.kabe||[])kit.blk([k.x+a,k.z+b],[k.x+c,k.z+d],y);g.updateMatrixWorld(true);let n=0;k.r=40
+  lod(x,z,up=0){for(const k of KD)if(k.g){k.g.visible=Math.hypot(k.x-x,k.z-z)<(mobile?700:2400)+k.r*(mobile?7:14)+up*(mobile?6:14);swapProxy(k,k.g.visible)}},kei:(x,z,m=0)=>{const[i,j]=mai.id.split('_').map(Number);for(const id in KEI){const[a,b]=id.split('_').map(Number);if(KEI[id].some(k=>Math.hypot(x-k[0]-(a-i)*4800,z-k[1]-(b-j)*5200)<k[2]+m))return true}return false},
+  *build(){for(const k of KD)if((yield,1))/* 1つごとに息つぎ */try{const g=k.make(T,(x,z)=>H(k.x+x,k.z+z)),s=k.occ=new Set(),all=k.all=new Set(),v=new T.Vector3();g.position.x+=k.x;g.position.z+=k.z;for(const[a,b,c,d,w,y0,y1]of g.userData.ita||[])ita(k.x+a,k.z+b,k.x+c,k.z+d,w,y0,y1);for(const[a,b,c,d,y]of g.userData.kabe||[])kit.blk([k.x+a,k.z+b],[k.x+c,k.z+d],y);g.updateMatrixWorld(true);let n=0;k.r=40
     g.traverse(m=>{if(!m.isMesh)return;m.receiveShadow=true;m.castShadow=m.material.name!=='hoso';if(!m.castShadow)return;if([].concat(m.material).some(q=>q.name==='akari'))m.onBeforeRender=()=>{m.material.emissiveIntensity=(S.WU?.night?.value||0)*1.6};const P=m.geometry.attributes.position;n+=P.count/3;for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);k.r=Math.max(k.r,Math.hypot(v.x-k.x,v.z-k.z));all.add(Math.floor(v.x/2)+','+Math.floor(v.z/2));if(v.y>H(v.x,v.z)+.5)s.add(Math.floor(v.x/2)+','+Math.floor(v.z/2))}})
     k.near=45;{// 参道や石畳のような広い面は角の点しか無いので、面の中も埋める
      const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();g.traverse(m=>{if(!m.isMesh||m.geometry.index||m.material.name==='hoso')return;const P=m.geometry.attributes.position;for(let i=0;i+2<P.count;i+=3){a.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld);b.fromBufferAttribute(P,i+1).applyMatrix4(m.matrixWorld);c.fromBufferAttribute(P,i+2).applyMatrix4(m.matrixWorld);const l=Math.max(a.distanceTo(b),a.distanceTo(c));if(l<2.5)continue;const N=Math.min(60,Math.ceil(l/1.5));for(let u=0;u<=N;u++)for(let w=0;w<=N-u;w++){const p=u/N,q=w/N;all.add(Math.floor((a.x+(b.x-a.x)*p+(c.x-a.x)*q)/2)+','+Math.floor((a.z+(b.z-a.z)*p+(c.z-a.z)*q)/2))}}})}k.r+=6;k.g=g;scene.add(g);S.keidai=(S.keidai||0)+1;console.info('境内 '+k.f+' '+Math.round(n)+'面 半径'+Math.round(k.r))}catch(e){console.warn('境内 '+k.f+' '+e.message)}

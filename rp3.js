@@ -2,7 +2,7 @@
 // 色種別は cars.js の車群と共通。車輪と車体を別々に回転させる。
 import * as T from 'three';
 import {RoundedBoxGeometry} from './rounded.js';
-export function spada(wheel=false,panes=null){
+export function*spada(wheel=false,panes=null){
  const p=[],n=[],c=[],i=[];
  function part(g,k){
   const a=g.attributes.position,b=g.attributes.normal,j=p.length/3;
@@ -85,10 +85,10 @@ export function spada(wheel=false,panes=null){
   return (s===1?b:f)-s*(.047*a*a+.129*Math.pow(a,16))};
  const wheelZ=[-1.415,1.475],R=.324;
  const zs=[-2.08,-1.96,-.84,-.61,-.22,.13,.55,.85,1.99,2.10];
- for(const z of wheelZ)for(let j=0;j<=28;j++)zs.push(z+.367*Math.cos(j/28*Math.PI));
- for(let j=1;j<53;j++)zs.push(-2.08+4.18*j/53);
+ yield;for(const z of wheelZ)for(let j=0;j<=28;j++)zs.push(z+.367*Math.cos(j/28*Math.PI));
+ yield;for(let j=1;j<53;j++)zs.push(-2.08+4.18*j/53);
  zs.sort((a,b)=>a-b);
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   // 下部パネルにはホイールアーチを切り抜く
   const rows=[];
   for(const Y of [.16,.215,.32,.36,.41,.46,.505,.545,.59,.65,.68,.698,.723,.77,.818,.86,.896,.946,1.005]){
@@ -256,7 +256,7 @@ export function spada(wheel=false,panes=null){
   const z=y>.946?-2.29+.12*(y-.946)+.117*u*u+.095*u**12:face(y,x,-1);
   return [x,y+.022*k*u*u,z-d+.013*k*u*u]
  };
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   // 断面ごとに幅、前出し量を変え、面取りのハイライトを作る
   function panel(k,rows,N=14){
    skin(rows.map(([y,a,b,d,e=d])=>Array.from({length:N+1},(_,j)=>{
@@ -403,12 +403,12 @@ export function spada(wheel=false,panes=null){
  across(11,y=>y,()=>1.008,.018);
  across(2,y=>y-.01,y=>y,.021);
  across(3,y=>y-.015,y=>y-.009,.024);
- for(let j=3;j<12;j++){
+ yield;for(let j=3;j<12;j++){
   const y=sections[j][0],Y=sections[j+1][0];
   band(1,2,y,Y,.215,.228,.215,.228,.032);
   if(y>.946)band(1,11,y,Y,.186,.215,.186,.215,.024)
  }
- for(let s of [-1,1]){
+ yield;for(let s of [-1,1]){
   for(let [y,Y] of [[.345,.52],[.52,.735],[.735,.795]])band(1,2,y,Y,s*.638-.004,s*.638+.004,undefined,undefined,.033)
  }
  band(1,2,.35,.52,.215,.226,undefined,undefined,.035);
@@ -426,9 +426,9 @@ export function spada(wheel=false,panes=null){
  box(0,1.765,2.256,1.475,.061,.217,0,.029);
  box(0,1.742,2.352,.456,.032,.024,11,.009);
  box(0,1.742,2.366,.425,.018,.01,13,.004);
- for(const s of [-1,1])box(.663*s,1.744,2.254,.084,.072,.225,0,.021,.13,0,.1*s);
+ yield;for(const s of [-1,1])box(.663*s,1.744,2.254,.084,.072,.225,0,.021,.13,0,.1*s);
 
- for(const [y,z]of[[.829,-2.401],[.849,2.345]]){
+ yield;for(const [y,z]of[[.829,-2.401],[.849,2.345]]){
   if(z<0){
    const crest=(w,h,d)=>Array.from({length:49},(_,i)=>{
     const a=-i*Math.PI/24,pow=v=>Math.sign(v)*Math.pow(Math.abs(v),.49),v=pow(Math.sin(a));

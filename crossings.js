@@ -81,7 +81,7 @@ function lenses(S,scene,N){
  const o=new T.InstancedMesh(geo,m,N);o.frustumCulled=false;o.renderOrder=5;scene.add(o);
  return {o,a};
 }
-export function installSignals(S,D,scene){
+export function*installSignals(S,D,scene){
  const Grid=S.rg.constructor;
  const primary=new Map(),titles=[...new Set(D.jct.map(q=>q[2]).filter(Boolean))];
  const boards=boardAtlas(titles),bg=new T.BufferGeometry(),bp=[],bu=[],bi=[],bn=[];
@@ -103,7 +103,7 @@ export function installSignals(S,D,scene){
   const q=k.scramble?s-2*k.half:s-k.half*axis,until=(k.scramble?15:k.half-5)-q;
   return q>=0&&until>0?until:0;
  };
- const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.26,side:T.DoubleSide});
+ yield;const metal=new T.MeshStandardMaterial({vertexColors:true,roughness:.52,metalness:.26,side:T.DoubleSide});
  const poles=[],arms=[],heads=[[],[]],short=[],ped=[],emit=[],blocks=[],headPoints=[];
  const pole=merge([cyl(.085,.124,6.35,10,0,3.175,0,iron),cyl(.168,.184,.27,10,0,.135,0,steel),
   cyl(.115,.115,.1,10,0,5.45,0,silver),cyl(.112,.112,.1,10,0,6.12,0,silver),
@@ -132,7 +132,7 @@ export function installSignals(S,D,scene){
   if(!primary.has(i)||q.bearing>primary.get(i).bearing)primary.set(i,q)
  }
  for(const q of D.sig){
-  const [x,z,u,v,d,a,gi,i]=q,st=D.stp[i],j=cycles[gi],yaw=turn(u,v);
+  yield;const [x,z,u,v,d,a,gi,i]=q,st=D.stp[i],j=cycles[gi],yaw=turn(u,v);
   const m=matrix(x,S.floor(x,z),z,yaw),shared=poles.some(o=>h(o.elements[12]-x,o.elements[14]-z)<.32);
   if(!shared){poles.push(m);addBlock(x,z)}
   const ma=move(m,0,shared?.18:0,0),hd=move(ma,d,5.45,0),p=new V().setFromMatrixPosition(hd);
@@ -150,7 +150,7 @@ export function installSignals(S,D,scene){
   S.sg.add(q,x-28,z-28,x+28,z+28);
  }
  for(const [x,z,u,v,a,gi]of D.psg){
-  const m=matrix(x,S.floor(x,z),z,turn(u,v));
+  yield;const m=matrix(x,S.floor(x,z),z,turn(u,v));
   if(!blocks.some(q=>h(q[0]-x,q[1]-z)<.32)){short.push(m);addBlock(x,z)}
   ped.push(m);const bulbs=[2.85,2.506].map(y=>move(m,0,y,.287).multiply(new T.Matrix4().makeScale(.706,.755,1)));
   emit.push({x,z,a,gi,bulbs,walk:1});
@@ -169,7 +169,7 @@ export function installSignals(S,D,scene){
   const bm=new T.MeshStandardMaterial({map:boards.texture,emissive:0xffffff,emissiveMap:boards.texture,roughness:.55,emissiveIntensity:.08});
   scene.add(new T.Mesh(bg,bm));S.signM.push(bm)
  }
- const l=lenses(S,scene,D.sig.length*3+D.psg.length*2);
+ yield;const l=lenses(S,scene,D.sig.length*3+D.psg.length*2);
  let tick=-1,sx=-1e5,sz=-1e5;
  function update(t,F){
   const time=Math.floor(t*12);

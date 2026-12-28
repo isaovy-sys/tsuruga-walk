@@ -108,5 +108,6 @@ export function finishing(renderer,S,high){
    renderer.setRenderTarget(null);renderer.info.autoReset=reset
   }
  }
- return{paint}
+ // 街を描く時と同じ描き先（画質「軽い」は画面へ直接なので null）
+ return{paint,saki(quality){if(!quality)return null;const{width:w,height:h}=renderer.domElement;resize(w,h,quality);return main}}
 }

@@ -101,7 +101,7 @@ function glass(){
  const g=new T.PlaneGeometry(1.57,.87);g.translate(-.3,.045,0);
  const pane=new T.Mesh(g,m);pane.renderOrder=7;return {pane,u};
 }
-export function cockpit(scene,S,map,guide,x0,z0,ms){
+export function*cockpit(scene,S,map,guide,x0,z0,ms){
  const root=new T.Group();root.visible=false;root.userData.noReflection=true;scene.add(root);
  const room=seats(true);room.position.set(-.362,-1.367,.38);root.add(room);
  const dark='#23262a',rubber='#14161a',trim='#a4aab2',rim='#41474f';
@@ -123,40 +123,40 @@ export function cockpit(scene,S,map,guide,x0,z0,ms){
  // 横長のメーターバイザー、助手席側の上下二段の棚
  const R=(w,h,d,x,y,z,r,c)=>paint(new RoundedBoxGeometry(w,h,d,3,r).translate(x,y,z),c);
  const piano='#0c1016',silver='#c8cacf',slate='#36383e';
- panel.push(R(1.62,.37,.48,-.348,-.451,-.91,.07,dark),
+ yield;panel.push(R(1.62,.37,.48,-.348,-.451,-.91,.07,dark),
    R(1.59,.27,.126,-.348,-.47,-.689,.036,rubber),
    R(.65,.102,.19,-.122,-.196,-1.034,.04,rubber),
    R(.704,.028,.25,-.119,-.139,-1.041,.013,dark),
    R(.715,.048,.227,-.118,-.228,-1.025,.021,dark),
    R(1.52,.083,.22,-.339,-.265,-.82,.037,dark));
  // メーターフードの側壁と奥まった黒い縁
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   panel.push(R(.031,.103,.19,-.119+s*.316,-.183,-1.021,.012,piano));
   edge.push(box(.003,.002,.171,-.119+s*.315,-.135,-1.013,rim))
  }
- panel.push(R(.636,.012,.023,-.118,-.222,-.926,.004,piano));
- edge.push(R(.639,.003,.008,-.118,-.227,-.91,.001,rim));
+ yield;panel.push(R(.636,.012,.023,-.118,-.222,-.926,.004,piano));
+ yield;edge.push(R(.639,.003,.008,-.118,-.227,-.91,.001,rim));
  // 奥の棚とメーターをつなぐ傾斜面
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   panel.push(rod([-.119+s*.331,-.14,-.936],[-.119+s*.38,-.24,-.87],.02,dark));
  }
- panel.push(R(.18,.12,.15,-.136,-.285,-.712,.02,rubber));
- for(const [x,w] of [[-.557,.081],[-.197,.081],[.298,.119],[-1.01,.13]]){
+ yield;panel.push(R(.18,.12,.15,-.136,-.285,-.712,.02,rubber));
+ yield;for(const [x,w] of [[-.557,.081],[-.197,.081],[.298,.119],[-1.01,.13]]){
   panel.push(R(w+.015,.103,.085,x,-.316,-.673,.009,piano));
   for(const s of[-1,1])edge.push(box(.003,.093,.005,x+w*.5*s,-.316,-.628,trim));
   for(let i=-3;i<=3;i++)panel.push(box(w-.008,.005,.017,x,-.316+i*.012,-.629,rim));
   edge.push(R(.027,.007,.006,x,-.316,-.617,.003,trim))
  }
- for(const [x,w] of [[-.795,.31],[.29,.181],[-.122,.078]]){
+ yield;for(const [x,w] of [[-.795,.31],[.29,.181],[-.122,.078]]){
   edge.push(R(w,.009,.018,x,-.37,-.619,.004,silver));
   panel.push(R(w,.037,.019,x,-.394,-.625,.006,'#423e40'));
   for(let k=0;k<7;k++)panel.push(box(w,.0014,.002,x,-.382-k*.004,-.614,k%2?'#4c4442':'#332f32'))
  }
- panel.push(R(.35,.142,.051,-.772,-.312,-.696,.012,dark),
+ yield;panel.push(R(.35,.142,.051,-.772,-.312,-.696,.012,dark),
   R(.339,.067,.035,-.774,-.336,-.656,.011,rubber),R(.37,.02,.112,-.787,-.368,-.629,.009,dark),
   R(.38,.16,.08,-.78,-.498,-.649,.017,slate));
- edge.push(R(.083,.012,.01,-.775,-.438,-.604,.005,trim));
- for(const s of[-1,1]){
+ yield;edge.push(R(.083,.012,.01,-.775,-.438,-.604,.005,trim));
+ yield;for(const s of[-1,1]){
   const x=-.302+s*.841;
   for(let j=0;j<3;j++){
    const z=j*.025;panel.push(rod([x,-.355,-1.063+z],[-.312+s*(.757-j*.006),.39,-.303+z],.029,j===0?'#121316':j===1?'#686566':'#98948d',12))
@@ -165,28 +165,28 @@ export function cockpit(scene,S,map,guide,x0,z0,ms){
   edge.push(box(.019,.011,1.19,x-s*.05,-.309,-.453,trim),R(.014,.029,.122,x-s*.056,-.357,-.42,.006,trim));
  }
  // センタースタック、ハザード、送風と温度調整、インパネシフト
- panel.push(R(.281,.224,.106,-.377,-.33,-.66,.019,piano),R(.337,.17,.13,-.39,-.482,-.654,.021,dark));
- edge.push(R(.257,.171,.016,-.377,-.322,-.605,.007,rim));
- panel.push(R(.253,.165,.018,-.377,-.322,-.602,.006,piano));
- const unit=headUnit(),nav=add(new T.PlaneGeometry(.216,.13),new T.MeshBasicMaterial({map:unit.t,toneMapped:false}));
+ yield;panel.push(R(.281,.224,.106,-.377,-.33,-.66,.019,piano),R(.337,.17,.13,-.39,-.482,-.654,.021,dark));
+ yield;edge.push(R(.257,.171,.016,-.377,-.322,-.605,.007,rim));
+ yield;panel.push(R(.253,.165,.018,-.377,-.322,-.602,.006,piano));
+ yield;const unit=headUnit(),nav=add(new T.PlaneGeometry(.216,.13),new T.MeshBasicMaterial({map:unit.t,toneMapped:false}));
  nav.position.set(-.38,-.322,-.591);
- panel.push(box(.15,.002,.003,-.38,-.247,-.592,rim));
- for(let i=0;i<5;i++)edge.push(box(.009,.002,.002,-.261,-.27-.026*i,-.591,trim));
- panel.push(R(.041,.03,.017,-.194,-.387,-.593,.006,piano));
+ yield;panel.push(box(.15,.002,.003,-.38,-.247,-.592,rim));
+ yield;for(let i=0;i<5;i++)edge.push(box(.009,.002,.002,-.261,-.27-.026*i,-.591,trim));
+ yield;panel.push(R(.041,.03,.017,-.194,-.387,-.593,.006,piano));
  const red=new T.MeshStandardMaterial({color:0xb7201d,emissive:0x770a05,metalness:.24,roughness:.25});
- add(merge([rod([-.204,-.394,-.582],[-.184,-.394,-.582],.0019,'#fff'),rod([-.204,-.394,-.582],[-.194,-.378,-.582],.0019,'#fff'),rod([-.194,-.378,-.582],[-.184,-.394,-.582],.0019,'#fff')]),red);
- edge.push(cyl(.021,.021,.012,32,-.197,-.426,-.578,silver,'x'));add(cyl(.018,.018,.014,32,-.197,-.426,-.572,'#fff','x'),red);
- panel.push(R(.224,.086,.035,-.434,-.456,-.577,.011,piano),R(.074,.125,.048,-.271,-.466,-.573,.017,piano));
- edge.push(R(.011,.097,.018,-.275,-.47,-.548,.005,trim));
- for(let i=0;i<6;i++)panel.push(R(.03,.013,.012,-.516+i*.033,-.482,-.551,.003,slate));
- for(let s of [-1,1]){
+ yield;add(merge([rod([-.204,-.394,-.582],[-.184,-.394,-.582],.0019,'#fff'),rod([-.204,-.394,-.582],[-.194,-.378,-.582],.0019,'#fff'),rod([-.194,-.378,-.582],[-.184,-.394,-.582],.0019,'#fff')]),red);
+ yield;edge.push(cyl(.021,.021,.012,32,-.197,-.426,-.578,silver,'x'));add(cyl(.018,.018,.014,32,-.197,-.426,-.572,'#fff','x'),red);
+ yield;panel.push(R(.224,.086,.035,-.434,-.456,-.577,.011,piano),R(.074,.125,.048,-.271,-.466,-.573,.017,piano));
+ yield;edge.push(R(.011,.097,.018,-.275,-.47,-.548,.005,trim));
+ yield;for(let i=0;i<6;i++)panel.push(R(.03,.013,.012,-.516+i*.033,-.482,-.551,.003,slate));
+ yield;for(let s of [-1,1]){
   edge.push(cyl(.021,.021,.021,28,-.434+s*.084,-.443,-.554,trim,'x'));
   panel.push(cyl(.018,.018,.024,28,-.434+s*.084,-.443,-.55,dark,'x'))
  }
- const climate=cv(512,112),cg=climate.getContext('2d');cg.fillStyle='#0a151d';cg.fillRect(0,0,512,112);cg.font='bold 64px Arial';cg.fillStyle='#d0f6ff';cg.fillText('22.0',12,79);cg.fillText('22.0',362,79);cg.font='26px Arial';cg.fillText('AUTO   A/C',186,44);for(let i=0;i<7;i++)cg.fillRect(187+21*i,86-4*i,16,5+i*4);
- add(new T.PlaneGeometry(.115,.026),new T.MeshBasicMaterial({map:tex(climate,true,false)})).position.set(-.434,-.445,-.557);
- const shift=new T.Group();root.add(shift);add(merge([rod([-.273,-.466,-.546],[-.273,-.422,-.49],.009,trim),R(.043,.055,.039,-.273,-.41,-.487,.017,silver)]),metal,shift);
- add(R(.048,.047,.048,-.273,-.397,-.482,.018,rubber),leather,shift);
+ yield;const climate=cv(512,112),cg=climate.getContext('2d');cg.fillStyle='#0a151d';cg.fillRect(0,0,512,112);cg.font='bold 64px Arial';cg.fillStyle='#d0f6ff';cg.fillText('22.0',12,79);cg.fillText('22.0',362,79);cg.font='26px Arial';cg.fillText('AUTO   A/C',186,44);for(let i=0;i<7;i++)cg.fillRect(187+21*i,86-4*i,16,5+i*4);
+ yield;add(new T.PlaneGeometry(.115,.026),new T.MeshBasicMaterial({map:tex(climate,true,false)})).position.set(-.434,-.445,-.557);
+ yield;const shift=new T.Group();root.add(shift);add(merge([rod([-.273,-.466,-.546],[-.273,-.422,-.49],.009,trim),R(.043,.055,.039,-.273,-.41,-.487,.017,silver)]),metal,shift);
+ yield;add(R(.048,.047,.048,-.273,-.397,-.482,.018,rubber),leather,shift);
  // シフトゲートと空調下段の照明付きボタン
  const label=(list,x,y,z,w,h,parent=root)=>{
   const c=cv(512,Math.max(64,Math.round(512*h/w))),g=c.getContext('2d');
@@ -196,46 +196,46 @@ export function cockpit(scene,S,map,guide,x0,z0,ms){
   list.forEach((v,i)=>{g.fillStyle='#49515a';g.fillRect(dw*i,0,2,c.height);g.fillStyle=v==='R'?'#ffc67d':'#dceafa';g.fillText(v,dw*(i+.5),c.height*.52,dw*.89)});
   const o=add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex(c,true,false),toneMapped:false}),parent);o.position.set(x,y,z);return o
  };
- label(['AUTO','A/C','MODE','SYNC','OFF'],-.431,-.481,-.545,.196,.022);
- label(['現在地','MENU','AUDIO','−','＋'],-.38,-.399,-.59,.219,.017);
- panel.push(R(.088,.142,.033,-.273,-.453,-.552,.013,piano));
- edge.push(R(.011,.109,.009,-.273,-.454,-.531,.004,rim));
- for(let i=0;i<5;i++)label([['P','R','N','D','S'][i]],-.305,-.414-i*.021,-.531,.015,.016);
- add(R(.028,.039,.011,-.273,-.398,-.459,.005,rim),metal,shift);
- add(R(.022,.029,.009,-.273,-.398,-.453,.004,piano),leather,shift);
- for(const x of [-.518,-.35]){
+ yield;label(['AUTO','A/C','MODE','SYNC','OFF'],-.431,-.481,-.545,.196,.022);
+ yield;label(['現在地','MENU','AUDIO','−','＋'],-.38,-.399,-.59,.219,.017);
+ yield;panel.push(R(.088,.142,.033,-.273,-.453,-.552,.013,piano));
+ yield;edge.push(R(.011,.109,.009,-.273,-.454,-.531,.004,rim));
+ yield;for(let i=0;i<5;i++)label([['P','R','N','D','S'][i]],-.305,-.414-i*.021,-.531,.015,.016);
+ yield;add(R(.028,.039,.011,-.273,-.398,-.459,.005,rim),metal,shift);
+ yield;add(R(.022,.029,.009,-.273,-.398,-.453,.004,piano),leather,shift);
+ yield;for(const x of [-.518,-.35]){
   edge.push(paint(new T.TorusGeometry(.019,.0015,6,36).translate(x,-.443,-.536),silver));
   edge.push(box(.0016,.007,.003,x,-.43,-.536,trim))
  }
  // 足元のカーペット、収納、ペダル、ステッチ
- panel.push(R(1.75,.095,1.94,-.329,-.997,-.156,.025,'#14151a'),
+ yield;panel.push(R(1.75,.095,1.94,-.329,-.997,-.156,.025,'#14151a'),
   R(1.69,.69,.115,-.344,-.687,-.856,.036,rubber),
   R(.295,.342,.201,-.385,-.666,-.645,.029,slate),
   R(.262,.127,.017,-.385,-.651,-.539,.008,piano),
   R(.27,.024,.075,-.385,-.713,-.524,.008,rubber),
   R(.347,.014,.653,.019,-.939,-.371,.006,'#202127'));
- for(const [x,w,h] of [[-.046,.098,.061],[.111,.046,.114]]){
+ yield;for(const [x,w,h] of [[-.046,.098,.061],[.111,.046,.114]]){
    panel.push(rod([x,-.7,-.784],[x,-.827,-.703],.012,piano),R(w,h,.02,x,-.819,-.685,.009,slate));
    for(let j=-2;j<=2;j++)panel.push(box(w*.87,.004,.005,x,-.819+j*h*.15,-.673,piano))
  }
- for(let i=0;i<35;i++)panel.push(box(.006,.0015,.002,-.95+.0094*i,-.411,-.612,'#b3b2b1'));
+ yield;for(let i=0;i<35;i++)panel.push(box(.006,.0015,.002,-.95+.0094*i,-.411,-.612,'#b3b2b1'));
  // コラムと左右レバー
- panel.push(R(.115,.092,.174,0,-.333,-.598,.03,rubber));
- for(let s of [-1,1]){
+ yield;panel.push(R(.115,.092,.174,0,-.333,-.598,.03,rubber));
+ yield;for(let s of [-1,1]){
   panel.push(rod([s*.045,-.316,-.591],[s*.165,-.291,-.563],.009,rubber),rod([s*.13,-.298,-.571],[s*.179,-.288,-.561],.014,piano));
   edge.push(rod([s*.153,-.293,-.567],[s*.156,-.292,-.566],.0145,rim))
  }
- add(merge(panel),leather);add(merge(edge),metal);
- const dial=cluster(),d=add(new T.PlaneGeometry(.585,.0731),new T.MeshBasicMaterial({map:dial.t,toneMapped:false}));d.position.set(-.117,-.182,-.933);
- const wheel=new T.Group();wheel.position.set(0,-.318,-.527);root.add(wheel);wheel.rotation.x=-.356;
+ yield;add(merge(panel),leather);add(merge(edge),metal);
+ yield;const dial=cluster(),d=add(new T.PlaneGeometry(.585,.0731),new T.MeshBasicMaterial({map:dial.t,toneMapped:false}));d.position.set(-.117,-.182,-.933);
+ yield;const wheel=new T.Group();wheel.position.set(0,-.318,-.527);root.add(wheel);wheel.rotation.x=-.356;
  const a=[],b=[];
- a.push(paint(new T.TorusGeometry(.172,.0165,20,96),rubber));
- for(let i=0;i<128;i++){
+ yield;a.push(paint(new T.TorusGeometry(.172,.0165,20,96),rubber));
+ yield;for(let i=0;i<128;i++){
   const p=t=>[.161*Math.cos(t),.161*Math.sin(t),.0126];
   b.push(rod(p(i*TAU/128),p((i+.57)*TAU/128),.00069,'#949397',5))
  }
- a.push(R(.147,.112,.06,0,-.002,.01,.029,dark),ell(0,.008,.024,.074,.054,.023,dark));
- for(const s of[-1,1]){
+ yield;a.push(R(.147,.112,.06,0,-.002,.01,.029,dark),ell(0,.008,.024,.074,.054,.023,dark));
+ yield;for(const s of[-1,1]){
   a.push(rod([.061*s,-.004,.012],[.167*s,.015,0],.025,dark,14),
    rod([.051*s,-.037,.012],[.024*s,-.162,0],.018,dark),
    R(.061,.054,.029,.105*s,.009,.022,.013,piano),ell(.151*s,.072,.001,.021,.03,.018,rubber));
@@ -250,27 +250,27 @@ export function cockpit(scene,S,map,guide,x0,z0,ms){
    if(!j&&i===1)b.push(box(.0014,.008,.001,x,y,.041,trim))
   }
  }
- for(const s of [-1,1]){
+ yield;for(const s of [-1,1]){
   const rows=s<0?[['◀','＋','▶'],['◁','−','▷']]:[['RES','＋','SET'],['MAIN','−','LIM']];
   for(let j=0;j<2;j++)label(rows[j],.105*s,.02-.022*j,.0419,.051,.015,wheel);
   a.push(R(.053,.015,.009,.105*s,-.018,.033,.004,rubber))
  }
- label(['SRS AIRBAG'],0,-.032,.043,.05,.008,wheel);
+ yield;label(['SRS AIRBAG'],0,-.032,.043,.05,.008,wheel);
  // ホーンパッドの銀の縁と中央意匠
- a.push(R(.047,.038,.008,0,.009,.045,.004,piano));
- for(let s of [-1,1]){
+ yield;a.push(R(.047,.038,.008,0,.009,.045,.004,piano));
+ yield;for(let s of [-1,1]){
   b.push(rod([s*.022,.024,.05],[s*.019,-.006,.05],.0016,silver),
    rod([s*.013,.022,.051],[s*.008,-.004,.051],.0025,silver),
    rod([s*.022,.024,.05],[0,.026,.05],.0015,silver),
    rod([s*.019,-.006,.05],[0,-.008,.05],.0016,silver))
  }
  b.push(rod([-.009,.007,.051],[.009,.007,.051],.0026,silver));
- add(merge(a),leather,wheel);add(merge(b),metal,wheel);
- add(ell(-.34,-.54,-1.415,.844,.079,.542,'#80132e'),mat({envMapIntensity:1.1,roughness:.23,metalness:.45}));
+ yield;add(merge(a),leather,wheel);add(merge(b),metal,wheel);
+ yield;add(ell(-.34,-.54,-1.415,.844,.079,.542,'#80132e'),mat({envMapIntensity:1.1,roughness:.23,metalness:.45}));
  const glassRig=new T.Group();root.add(glassRig);glassRig.position.set(0,.052,-1.061);glassRig.scale.set(1.46,1.28,1);glassRig.rotation.x=.45;
  const {pane,u}=glass();glassRig.add(pane);
  const wipers=[];
- for(let i=0;i<2;i++){
+ yield;for(let i=0;i<2;i++){
   const w=new T.Group();w.position.set(-.2-.62*i,-.31,-.016);glassRig.add(w);
   const len=i?.63:.65;
   add(merge([rod([0,0,0],[.35,.012,.001],.006,'#323337'),rod([.134,0,.003],[len,0,.003],.008,rubber),rod([.134,.002,.006],[len,.002,.006],.0022,rim)]),leather,w);
@@ -287,7 +287,7 @@ export function cockpit(scene,S,map,guide,x0,z0,ms){
  backView.geometry.scale(-1,1,1);backView.position.copy(nav.position);
  const marks=cv(512,304),ctx=marks.getContext('2d');
  ctx.lineWidth=3;
- for(let s of [-1,1]){
+ yield;for(let s of [-1,1]){
   ctx.strokeStyle='#ffdc3b';ctx.beginPath();ctx.moveTo(256+201*s,276);ctx.lineTo(256+74*s,113);ctx.stroke();
   for(let i of [0,1,2]){
    ctx.strokeStyle=i===0?'#ff4945':'#ffdc3b';ctx.beginPath();ctx.moveTo(256+(185-i*54)*s,255-i*69);ctx.lineTo(256+(151-i*54)*s,255-i*69);ctx.stroke()
