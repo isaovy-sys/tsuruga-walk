@@ -118,11 +118,25 @@ export function*spada(wheel=false,panes=null){
   }
   // 側面ガラスとスライドドア
   const side=(y,z,o=0)=>[s*(profile(y)[1]+o),y,z];
-  const frame=sections.filter(a=>a[0]>=1.005);
+
   const edgeY=[[1.008,-1.572,2.129],[1.06,-1.555,2.125],[1.14,-1.442,2.121],[1.619,-.744,2.086],[1.697,-.572,2.055],[1.728,-.435,1.92]];
   const sill=y=>[side(y,profile(y)[2]+.18),side(y,profile(y)[3]-.18)];
   skin([sill(1.005),sill(1.008)],0,s>0);
-  skin(frame.filter(([y])=>y>=1.728).map(([y])=>sill(y)),0,s>0);
+  // 細かく変化する屋根肩。上端のモールは窓側で閉じ、天井と外装を分離。
+  const crown=[]
+  for(let j=0;j<9;j++){
+   const a=j/8,y=1.728+.091*Math.sin(a*Math.PI/2),w=.615+.127*Math.cos(a*Math.PI/2)
+   const [, ,f,b]=profile(y)
+   crown.push([[s*w,y,f+.174],[s*w,y,b-.174]])
+  }
+  // 前後は既存ピラー断面に溶け込ませる
+  const edge=crown.map(([l,r])=>{
+   const y=l[1],a=sill(y)
+   return [a[0],[l[0],y,l[2]+.19],[r[0],y,r[2]-.19],a[1]]
+  })
+  edge.push(sill(1.825).flatMap((p,i)=>i?[[p[0],p[1],p[2]-.19],p]:[p,[p[0],p[1],p[2]+.19]]))
+  skin(edge,0,s>0)
+  skin([[1.694,.014],[1.711,.02],[1.724,.013],[1.728,0]].map(([y,d])=>[side(y,-.48,d),side(y,1.944,d)]),11,s>0)
   for(const a of [0,1]){
    skin(edgeY.map(([y,l,r])=>a?[side(y,r-.008),sill(y)[1]]:[sill(y)[0],side(y,l+.008)]),0,s>0);
    skin(edgeY.map(([y,l,r])=>a?[side(y,r-.038,.01),side(y,r,.01)]:[side(y,l,.01),side(y,l+.025,.01)]),2,s>0)
@@ -141,8 +155,8 @@ export function*spada(wheel=false,panes=null){
   const lip=[[-1.57,1.012],[-1.22,1.03],[-.92,1.04],[-.052,1.064],[.56,1.077],[1.114,1.091],[1.31,1.095],[1.39,1.09],[1.47,1.073],[1.66,1.002],[1.78,.977],[1.925,.976],[2.105,.976]];
   const belt=(dy,d)=>lip.map(([z,y])=>side(y+dy,z,d));
   skin([lip.map(([z])=>side(.968,z,.004)),belt(0,.014)],0,s>0);
-  skin([belt(0,.015),belt(.009,.016)],7,s>0);
-  skin([belt(.009,.015),belt(.029,.014)],11,s>0);
+  skin([belt(0,.015),belt(.007,.016)],11,s>0);
+  skin([belt(.007,.015),belt(.028,.014)],11,s>0);
   // 三角窓とドアの合わせ目。後輪をよけて下端を前方に回り込ませる
   skin([[1.029,-1.133],[1.22,-1.025],[1.42,-.887],[1.599,-.744]].map(([y,z])=>[side(y,z-.023,.018),side(y,z+.018,.018)]),2,s>0);
   const seam=(path,w=.0034,d=.004)=>skin(path.map(([y,z])=>[side(y,z-w,d),side(y,z+w,d)]),2,s>0);
@@ -173,7 +187,7 @@ export function*spada(wheel=false,panes=null){
    skin([[.286,.001],[.303,.006],[.344,.004],[.39,.001]].map(([y,d])=>[side(y,a+.012,d),side(y,b-.016,d)]),0,s>0)
   }
   for(const [a,b] of [[-.543,-.116],[.01,1.058],[1.178,1.972]]){
-   skin([[1.679,.013],[1.699,.023],[1.712,.02]].map(([y,d])=>[side(y,a,d),side(y,b,d)]),11,s>0)
+   skin([[1.639,.012],[1.647,.036],[1.676,.044],[1.697,.032],[1.712,.021]].map(([y,d])=>[side(y,a,d),side(y,b,d)]),11,s>0)
   }
   // 指の入るくぼみと浮かせたクロームハンドル
   for(const z of [-.228,.11]){
@@ -243,7 +257,19 @@ export function*spada(wheel=false,panes=null){
   }
   skin(window.map(([y,w])=>strip(y,-w,w,.009)),s<0?-1:-2,s<0)
  }
- box(0,1.818,.784,1.09,.013,2.638,0,.006);
+ // ルーフ中央とプレス溝。前後ガラスの上端を覆う幅に合わせる。
+ const roof=Array.from({length:45},(_,j)=>{
+  const u=j/22-1,x=.53*u,front=face(1.825,x,-1),back=face(1.825,x,1)
+  return Array.from({length:35},(_,i)=>{
+   const t=i/34,arch=Math.sin(Math.PI*t)
+   return [x,1.825+.009*arch*(1-u*u),mix(front,back,t)]
+  })
+ })
+ skin(roof,0)
+ for(const s of [-1,1]){
+  const edgeLine=[1.804,1.811,1.816].map(y=>[[s*profile(y)[1],y,profile(y)[2]+.26],[s*profile(y)[1],y,profile(y)[3]-.26]])
+  skin(edgeLine,11,s>0)
+ }
  box(0,.185,0,1.33,.072,4.51,2,.03);
  // フロントのメッキバーとプロジェクター
  function band(s,k,y0,y1,x0,x1,x2=x0,x3=x1,o=.014){

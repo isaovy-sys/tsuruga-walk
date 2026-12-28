@@ -31,10 +31,12 @@ export function seats(inside=false){
    pad(x,1.442,z+.207,bench?.181:.218,.167,.051,.025,cloth,-.11)
   }
  }
- pad(0,1.754,.788,1.375,.061,2.841,.03,0xbdbab5);
+ // 天井は前後のガラスの内側で止め、左右の肩はルーフの絞りに合わせて下げる。
+ pad(0,1.75,.762,1.286,.048,2.63,.023,0x928f8b);
  for(const s of [-1,1]){
-  pad(s*.666,1.714,.82,.166,.126,2.749,.035,0xa29f99);
-  pad(s*.724,1.64,.866,.054,.066,2.617,.012,0x353637);
+  pad(s*.648,1.722,.764,.114,.078,2.60,.033,0x676465);
+  pad(s*.699,1.696,.782,.051,.052,2.54,.021,0x242329);
+  pad(s*.711,1.64,.804,.049,.057,2.568,.014,0x24252a);
   for(const z of [.202,1.17]){
    pad(s*.531,1.71,z,.116,.039,.182,.015,0x8e8c87);
    pad(s*.531,1.687,z,.084,.012,.135,.005,0x292931);
@@ -99,7 +101,7 @@ export function shell(panes){
  }
  const sash=new T.Group();sash.matrixAutoUpdate=false;group.add(sash);
  for(const [geometry,privacy,opening] of panes){
-  const m=new T.MeshStandardMaterial({color:privacy?0x18242c:0x597075,transparent:true,opacity:privacy?.79:.255,roughness:.095,metalness:.16,depthWrite:false,envMapIntensity:.58,side:T.DoubleSide});
+  const m=new T.MeshStandardMaterial({color:privacy?0x14202a:0x415561,transparent:true,opacity:privacy?.81:.325,roughness:.095,metalness:.16,depthWrite:false,envMapIntensity:.58,side:T.DoubleSide});
   m.onBeforeCompile=sh=>{
    Object.assign(sh.uniforms,CITY);
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+CITY_GL).replace('#include <opaque_fragment>',`
