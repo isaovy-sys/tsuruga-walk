@@ -50,5 +50,7 @@ export function swing(C,dt){
  ;[parts.gate,parts.leaf]=split(hatch,[v=>.222-v[0],v=>1.697-v[1]])
  const [frame,panels]=split(fixed,[v=>v[1]-1.8245,v=>v[2]+.31,v=>.72-v[2],v=>.326-v[0],v=>.326+v[0]])
  ;[parts.roofR,parts.roofL]=split(panels,[v=>-v[0]])
- return [frame,parts]
+ const [back,nose]=split(frame,[v=>-1.91-v[2]])
+ parts.nose=nose
+ return [back,parts]
 }

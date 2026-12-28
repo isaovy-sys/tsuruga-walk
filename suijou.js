@@ -29,6 +29,8 @@ export function suijou({S,scene,snd}){
  const wave=(x,z,t)=>S.nami?S.nami.at(x,z,t)[0]:0
  const burst=(st,k,m)=>{const c=Math.cos(st.yaw),n=Math.sin(st.yaw),q=Math.round((mobile?70:300)*Math.min(1.5,k));for(let i=0;i<q;i++){const a=rnd(6.283),u=Math.cos(a)*1.35,v=Math.sin(a)*2.7,o=rnd(5.5,1.6)*(.6+k*.7),mist=Math.random()<.14?1:0,du=Math.cos(a)*o,dv=Math.sin(a)*o*.8;put(st.x+u*c+v*n,m+.05,st.z-u*n+v*c,du*c+dv*n+st.vx*.4,rnd(6.4,1.5)*(.45+k*.65),-du*n+dv*c+st.vz*.4,rnd(1.7,.8),mist?rnd(1.6,.8):rnd(.62,.16),mist?.2:rnd(.95,.5),mist,rnd(.05))}S.nami?.ring(st.x,st.z,3.6+k*3.4,Math.min(1,.55+k*.5),now)}
  return{B,put,burst,
+  dust(x,y,z,k,v){now=S.riverTime.value;for(let i=0;i<(mobile?7:26)*k;i++){const a=rnd(6.283),o=rnd(3.4,.8)*k;put(x+Math.cos(a)*.5,y,z+Math.sin(a)*.5,Math.cos(a)*o+v[0]*.12,rnd(1.5,.3)*k,Math.sin(a)*o+v[1]*.12,rnd(1.3,.6),rnd(1.5,.6),.10,1)}flush()},
+  tick(){now=U.t.value=S.riverTime.value;pts.visible=now<live;if(from>=0)flush()},
   stop(){B.on=false;S.nami?.trail(0,0,0,0,now)},
   // 水の上の1コマ。lock＝変形中（止まろうとする）。clear(x,z)＝車が居られる水か
   step(st,dt,i,lock,clear,say){
@@ -40,13 +42,13 @@ export function suijou({S,scene,snd}){
    {const v=st.boatSpeed,c=Math.cos(a),s=Math.sin(a);st.boatSpeed=v*c-B.vs*s;B.vs=v*s+B.vs*c}
    const lose=B.vs*Math.min(1,dt*(2.1+st.foil*.9)*grip);B.vs-=lose
    const f=[-Math.sin(st.yaw),-Math.cos(st.yaw)],r=[-f[1],f[0]],dir=Math.sign(st.boatSpeed)||1
-   let target=lock?0:i.f*(i.f>0?(i.boost?41.67:26):6);const br=lock?6.5:14,range=speed0*speed0/(2*br)+4;for(let d=2;d<=range;d+=2)if(!clear(st.x+f[0]*d*dir,st.z+f[1]*d*dir)){target=0;break}
-   const v0=st.boatSpeed,off=Math.abs(target)<.1&&!lock&&i.f>-.1;st.boatSpeed+=cl(target-v0,-dt*(off?2.4+speed0*.2:br)*1,dt*(v0<0?br:9.5-speed0*.09))*grip
+   let target=lock?0:Math.sign(i.f)*Math.abs(i.f)**1.35*(i.f>0?41.67:6);if(i.asa)target=cl(target,-6,15);const br=lock?6.5:14,range=speed0*speed0/(2*br)+4;for(let d=2;d<=range;d+=2)if(!clear(st.x+f[0]*d*dir,st.z+f[1]*d*dir)){target=0;break}
+   if(i.f<-.05&&st.boatSpeed>.6)st.tome=.45;else if(st.tome>0)st.tome-=dt;if(st.tome>0)target=0;const v0=st.boatSpeed,off=Math.abs(target)<.1&&!lock&&i.f>-.1;st.boatSpeed+=cl(target-v0,-dt*(off?1.5+speed0*.11:i.f<0?4+br*-i.f:br)*1,dt*(v0<0?br:9.5-speed0*.09))*grip
    const w0=S.nami?S.nami.at(st.x,st.z,t):[0,0,0];st.boatSpeed-=(w0[1]*f[0]+w0[2]*f[1])*3.2*wet*dt
    B.acc+=((st.boatSpeed-v0)/Math.max(dt,.004)-B.acc)*Math.min(1,dt*5)
    // 進む。浅瀬や岸では、すべれる向きへ流してから跳ね返す
    const ox=st.x,oz=st.z;let vx=f[0]*st.boatSpeed+r[0]*B.vs+w0[1]*-.55,vz=f[1]*st.boatSpeed+r[1]*B.vs+w0[2]*-.55;const b=i.box,free=(x,z)=>clear(x,z)&&!(b&&(x<b[0]||z<b[1]||x>b[2]||z>b[3]))
-   if(!free(ox+vx*dt,oz+vz*dt)){const k=Math.hypot(vx,vz);if(k>3){if(now-B.said>4){B.said=now;say?.('浅瀬です','向きを変えるか飛行モードへ')}if(k>7){i.hit?.(k*.4);burst(st,Math.min(.7,k*.03),w0[0]);zabun(.5)}}if(free(ox+vx*dt,oz))vz=0;else if(free(ox,oz+vz*dt))vx=0;else{vx*=-.25;vz*=-.25;if(!free(ox+vx*dt,oz+vz*dt))vx=vz=0}st.boatSpeed=vx*f[0]+vz*f[1];B.vs=vx*r[0]+vz*r[1]}
+   if(!free(ox+vx*dt,oz+vz*dt)){const k=Math.hypot(vx,vz);if(k>3){if(now-B.said>4){B.said=now;say?.('岸です','なだらかな浜から上がるか、飛行モードへ')}if(k>7){i.hit?.(k*.4);burst(st,Math.min(.7,k*.03),w0[0]);zabun(.5)}}if(free(ox+vx*dt,oz))vz=0;else if(free(ox,oz+vz*dt))vx=0;else{vx*=-.25;vz*=-.25;if(!free(ox+vx*dt,oz+vz*dt))vx=vz=0}st.boatSpeed=vx*f[0]+vz*f[1];B.vs=vx*r[0]+vz*r[1]}
    st.x+=vx*dt;st.z+=vz*dt;st.vx=vx;st.vz=vz
    const V=Math.hypot(vx,vz);{const u=sm(13,23,Math.abs(st.boatSpeed));st.foil+=(u-st.foil)*Math.min(1,dt*3)}
    // 浮き沈みと傾き

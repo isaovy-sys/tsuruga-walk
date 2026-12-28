@@ -67,6 +67,8 @@ export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
   burst(345,1.3,strength*.73,.19,bus,.66)
   burst(2100,.74,strength*.33,.067,bus)
  }
+ // ロボットの足音：低い地響きと、金属の短い音
+ let fb=null;function fumu(k){const C=A,t=C.currentTime;if(!fb){fb=C.createBuffer(1,C.sampleRate*.5,C.sampleRate);const d=fb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/C.sampleRate*11)}const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.setValueAtTime(92,t);o.frequency.exponentialRampToValueAtTime(34,t+.2);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5*k,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.34);o.connect(g);g.connect(out);o.start(t);o.stop(t+.36);for(const[f,q,v]of[[260,.8,.36],[1750,5,.09]]){const s=C.createBufferSource(),b=C.createBiquadFilter(),h=C.createGain();s.buffer=fb;s.playbackRate.value=.9+Math.random()*.2;b.type='bandpass';b.frequency.value=f;b.Q.value=q;h.gain.value=v*k;s.connect(b);b.connect(h);h.connect(out);s.start(t)}}
  function impact(speed){
   if(clock<bump||speed<1.25)return
   bump=clock+.48
@@ -152,5 +154,5 @@ export function drivetrain(A,{gain,flt,loop,osc,to,tone,burst,out,N}){
    }
   }
  }
- return {tick,impact,get rpm(){return rpm}}
+ return {tick,impact,fumu,get rpm(){return rpm}}
 }

@@ -2,7 +2,8 @@ import * as T from 'three'
 const sat=x=>Math.max(0,Math.min(1,x))
 const ease=x=>sat(x)**2*(3-2*sat(x))
 const progress=st=>st?.rig??st?.float??0
-export const retractWheels=st=>ease(progress(st)/.32)
+const sora=st=>st?.gear||0 // 空を飛んでいる間の格納
+export const retractWheels=st=>Math.max(ease(progress(st)/.32),ease(sora(st)/.7))
 export const marineDrop=st=>.30*sat(st?.foil||0)*ease(progress(st))
 export function floats(parent){
  const hull=new T.Group();parent.add(hull)
@@ -65,7 +66,7 @@ export function floats(parent){
   for(let j=0;j<5;j++)box(pod,dark,.236,.024,.066,0,.285,1.55+j*.107).rotation.x=.11
  }
  return st=>{
-  const t=progress(st),u=ease((t-.32)/.68),cover=ease((t-.15)/.27),lift=st?.foil||0
+  const t=progress(st),u=ease((t-.32)/.68),cover=Math.max(ease((t-.15)/.27),ease((sora(st)-.5)/.5)),lift=st?.foil||0
   hull.visible=cover>0;if(!cover)return
   for(const {side,cap} of covers){
    cap.position.x=side*(.63+.224*cover);cap.scale.setScalar(.3+.7*cover)
