@@ -1,4 +1,6 @@
 // スパーダ変形時の骨格。車両の前方は -Z。各可動節で塗装・金属・発光部をまとめる。
+import {engines} from './rp3-jet.js'
+import {stance,optics} from './rp3-action.js'
 import * as T from 'three'
 import {mergeGeometries} from './bgu.js'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -63,18 +65,26 @@ export function forge(root,rig){
  shell(head,gun,[[0,.253,.366,0,-.086],[.174,.595,.572,0,-.04],[.474,.711,.63],[.639,.577,.54],[.702,.31,.376]])
  shell(head,red,[[.34,.742,.74],[.515,.684,.724,0,.026],[.681,.478,.563,0,.037],[.737,.202,.341,0,.064]])
  shell(head,rubber,[[.208,.46,.154,0,-.266],[.385,.685,.206,0,-.305]])
- shell(head,chrome,[[.01,.12,.157,0,-.279],[.15,.25,.254,0,-.297],[.295,.176,.163,0,-.367]])
- shell(head,iron,[[.04,.067,.07,0,-.37],[.207,.112,.081,0,-.414],[.337,.046,.054,0,-.441]])
- shell(head,deep,[[.375,.086,.117,0,-.397],[.619,.164,.125,0,-.313],[.751,.114,.33,0,-.025]])
- box(head,ice,0,.553,-.398,.051,.089,.019,[-.31,0,0],2)
+ // 中央稜のあるフェイスガードと奥まった二重バイザー
+ shell(head,iron,[[.006,.112,.147,0,-.323],[.096,.234,.185,0,-.349],[.221,.35,.164,0,-.36],[.286,.11,.125,0,-.399]])
+ shell(head,deep,[[-.028,.098,.11,0,-.348],[.064,.154,.136,0,-.368],[.11,.084,.103,0,-.391]])
+ shell(head,chrome,[[.092,.014,.026,0,-.451],[.235,.073,.062,0,-.459],[.349,.031,.037,0,-.448]])
+ shell(head,black,[[.221,.38,.098,0,-.365],[.358,.681,.106,0,-.376],[.421,.572,.074,0,-.347]])
+ shell(head,deep,[[.338,.062,.085,0,-.414],[.58,.16,.138,0,-.341],[.767,.088,.318,0,-.034]])
+ box(head,ice,0,.53,-.425,.033,.113,.019,[-.36,0,0],2)
  for(const s of [-1,1]){
-  box(head,ice,s*.155,.321,-.415,.219,.047,.026,[0,s*.12,s*.194],2)
-  box(head,chrome,s*.189,.393,-.407,.344,.046,.081,[0,s*.12,s*.231])
-  shell(head,red,[[.037,.091,.21,.179,-.206],[.204,.139,.322,.255,-.193],[.307,.115,.238,.28,-.152]],s)
-  shell(head,iron,[[.116,.121,.26,.338],[.277,.137,.32,.363],[.427,.086,.253,.351]],s)
-  rod(head,chrome,[s*.124,.393,-.39],[s*.568,.802,-.278],.069,.005,5)
-  rod(head,gun,[s*.331,.479,-.03],[s*.364,.774,.091],.045,.023,6)
-  for(let j=0;j<3;j++)box(head,black,s*.377,.191+j*.063,-.154,.088,.026,.045)
+  const cut=(c,p,q,w,d,z,t=1)=>box(head,c,s*p,q,z,w,d,.029,[0,s*.085,s*.281],t)
+  cut(0x19708a,.167,.321,.248,.069,-.436)
+  cut(ice,.161,.323,.222,.034,-.452,2)
+  cut(chrome,.185,.393,.326,.036,-.436)
+  shell(head,red,[[.366,.066,.094,.079,-.414],[.462,.226,.15,.193,-.344],[.622,.183,.19,.193,-.221],[.724,.104,.157,.109,-.094]],s)
+  shell(head,chrome,[[.056,.032,.057,.118,-.33],[.192,.105,.097,.214,-.348],[.291,.057,.105,.294,-.316]],s)
+  shell(head,red,[[.028,.066,.194,.199,-.19],[.201,.151,.319,.287,-.172],[.367,.084,.259,.344,-.143]],s)
+  for(let j=0;j<3;j++)box(head,black,s*(.065+j*.013),.123+j*.03,-.447,.057,.012,.018,[0,0,s*.25])
+  rod(head,gun,[s*.314,.313,0],[s*.398,.313,0],.164,.136,10)
+  rod(head,iron,[s*.392,.313,0],[s*.413,.313,0],.098,.091,10)
+  shell(head,red,[[.309,.14,.176,.362,.012],[.557,.09,.159,.397,.096],[.815,.018,.035,.455,.238]],s)
+  shell(head,chrome,[[.401,.068,.058,.259,-.36],[.49,.095,.091,.348,-.288],[.679,.012,.018,.529,-.109]],s)
   // ルーフの左右に立ち上がる窓枠とガスシリンダー
   const wing=node(torso,s*.771,.306,.602);wing.rotation.z=-s*.236;wing.rotation.x=.175
   box(wing,black,0,.012,0,.676,.662,.145)
@@ -172,7 +182,27 @@ export function forge(root,rig){
   shell(foot,red,[[-.164,.848,1.224,0,-.22],[-.047,.829,1.143,0,-.229],[.19,.544,.56,0,-.073]])
   shell(foot,iron,[[-.166,.361,.491,0,-.626],[-.024,.367,.41,0,-.589],[.067,.237,.245,0,-.483]])
   for(const a of [-1,1])box(foot,chrome,a*.244,-.127,-.793,.096,.049,.045)
-  sides.push({s,arm,elbow,hip,knee,foot})
+  // 変形中もタイヤのハブから車体まで伸縮リンクをつなぐ
+  for(const front of [true,false,null]){
+   const link=node(root),axis=new T.Vector3(0,1,0),delta=new T.Vector3()
+   rod(link,gun,[0,0,0],[0,.56,0],.09,.074,8)
+   rod(link,chrome,[0,.55,0],[0,1,0],.052,.052,8)
+   for(const y of [.06,.49,.94])rod(link,deep,[0,y-.035,0],[0,y+.035,0],.103,.103,8)
+   rig.struts[(front===null?4:front?0:2)+(s>0?1:0)]=(hub,v)=>{
+    link.visible=v>0&&v<(front===null?.84:front?.65:.73)
+    if(!link.visible)return
+    const u=smooth((v-.12)/.46)
+    link.position.set(s*(.55+.25*u),front?.47*(1-u)+torso.position.y*u:.4+.48*u,(front?-1.35:1.4)*(1-u)+hip.position.z*u*(front?0:1))
+    if(front===null){
+     const grip=smooth((v-.34)/.43)
+     link.position.set(.69*s,torso.position.y,.52).lerp(delta.set(s*.81,1,.52).applyMatrix4(rig.shields[s<0?'left':'right']),grip)
+    }
+    delta.subVectors(hub,link.position)
+    link.scale.y=Math.max(.001,delta.length())
+    if(delta.lengthSq()>1e-8)link.quaternion.setFromUnitVectors(axis,delta.normalize())
+   }
+  }
+  sides.push({s,wing,arm,elbow,hip,knee,foot,hand})
  }
  for(const [piece,sets] of batches)sets.forEach((list,t)=>{
   if(!list.length)return
@@ -191,34 +221,66 @@ export function forge(root,rig){
   const kick=mix(.42,.82,run)
   return[mix(-A,A*(1+.1*run*Math.sin(Math.PI*u)),e)-off,mix(.62*Math.sin(kick),0,smooth(u/.5))+up*mix(.34,1.28,run)+.3*Math.sin(mix(.2,.06,run))*smooth((u-.8)/.2),mix(-kick,mix(.2,.06,run),smooth((u-.12)/.7)),0]}
  const cyc=st=>{const run=st.run||0;return[run,mix(3.7,9.2,run)]}
+ const headlights=optics(head),jets=engines(torso,sides)
  return (v,st)=>{
-  const lift=smooth(v/.81),power=smooth((v-.105)/.85),mv=(st.move||0)*lift,[run,L]=cyc(st),ph=(((st.phase||0)%1)+1)%1,rk=run*mv
+  jets(st)
+  const dive=st.dive||0,air=st.jet?1:0
+  const a=stance(st),jump=st.jump||0
+  headlights(smooth(((st.night||0)-.22)/.4)*smooth((v-.84)/.16))
+  const stage=(lo,hi)=>smooth((v-lo)/(hi-lo)),spread=stage(.02,.31),rise=stage(.16,.76),lock=stage(.69,.96),fold=rise*(1-lock),lift=.62*rise+.38*lock,power=stage(.13,.81),mv=(st.move||0)*lift,[run,L]=cyc(st),ph=(((st.phase||0)%1)+1)%1,rk=run*mv
   const T=st.t||0,idle=lift*(1-mv),breath=Math.sin(T*1.5)*idle
   const D=mix(.62,.33,run),bob=Math.cos(2*TAU*(ph-D/2))
   // 腰の高さ：歩きは足の真上で高く、走りは着地で沈んで宙で高い
   let H=3.049-mv*mix(.19,.47,run)+mv*mix(.06*bob,-.19*bob,run)-idle*(.075-.012*breath)
   const feet=sides.map(({s})=>{const q=leg((ph+(s<0?0:.5))%1,run,L);return[q[0]*mv,.321+q[1]*mv+0,q[2]*mv,q[3]]})
+  H-=.155*a.guard+.086*a.load+.123*a.chamber+.22*jump
   for(const q of feet)if(q[3])H=Math.min(H,q[1]+Math.sqrt(Math.max(.1,2.722**2-q[0]**2)))
   const lean=-(rk*.34+mv*(1-run)*.05)*(st.back?-.35:1)-(st.push||0)*.12,tw=Math.cos(TAU*ph)*mv*mix(.1,.24,run),bank=-(st.turn||0)*rk*.2,sway=Math.sin(TAU*(ph-D/2))*mv
-  const h=mix(.556,H,lift),up=(h-3.049)*lift
+  const up=(H-3.049)*lift-.105*Math.sin(Math.PI*stage(.83,1))
   torso.position.set(mix(.085,.05,run)*-sway,1.057+3.765*lift+up+1.81*(Math.cos(lean)-1),1.81*Math.sin(lean))
-  torso.rotation.set(lean+.012*breath,-tw,bank+.028*sway,'YXZ')
-  torso.scale.setScalar(.15+.85*smooth(v/.63))
-  head.scale.setScalar(.001+.999*smooth((v-.62)/.38))
-  head.rotation.set(-lean*.82,tw*.9+(st.turn||0)*.22*mv+idle*.16*Math.sin(T*.43)*smooth(Math.sin(T*.21)*2),-bank*.7,'YXZ')
+  torso.rotation.set(lean+.012*breath+.176*a.chamber-.111*a.hit,-tw+a.side*(.38*a.hit-.23*a.load),bank+.028*sway+.13*a.chamber,'YXZ')
+  torso.scale.setScalar(.001+.999*stage(.1,.52))
+  head.scale.setScalar(.776)
+  head.position.y=.726-.96*(1-stage(.63,.91))
+  head.rotation.set(-.38*(1-stage(.78,.99))-lean*.82+1.15*dive,tw*.9-a.side*(.31*a.hit-.18*a.load)+(st.turn||0)*.22*mv+idle*.16*Math.sin(T*.43)*smooth(Math.sin(T*.21)*2),-bank*.7,'YXZ')
   torso.updateMatrix()
   rig.chest.copy(torso.matrix)
   sides.forEach(({s,arm,elbow,hip,knee,foot},n)=>{
    const p=(ph+(s<0?0:.5))%1,[f,g,toe]=feet[n]
    // 腕：同じ側の足と逆に振る。走りはひじを深く曲げて、体の横で大きく振りぬく
+   const wing=sides[n].wing
+   wing.rotation.x=.175+1.38*(1-stage(.39,.81))
+   wing.rotation.z=-s*(.236+.22*fold)
    const sw=-Math.cos(TAU*(p-.02))*mv
-   arm.position.x=s*(.43+.966*power)
+   arm.position.x=s*(.61+.786*spread+.139*fold)
    arm.rotation.set(sw*mix(.36,.86,run)+rk*-.12+.02*breath,s*rk*.16,s*(.121+.706*Math.sin(power*Math.PI)+rk*.1+.018*breath),'YXZ')
-   elbow.rotation.x=.148+.267*(1-power)+mv*mix(.16+.12*Math.max(0,sw),1.22+.36*sw,run)
-   hip.position.y=.556+2.493*lift+up;hip.scale.setScalar(.175+.825*lift)
+   elbow.rotation.x=.148+1.63*(1-stage(.41,.87))+mv*mix(.16+.12*Math.max(0,sw),1.22+.36*sw,run)
+   const active=s===a.side
+   const punch=active?a.hit:0,draw=active?a.load:0
+   arm.rotation.x+=.47*a.brace+.37*a.guard+.98*punch-.94*draw-.61*jump
+   arm.rotation.y+=s*(.79*a.guard+.19*punch)
+   arm.rotation.z+=s*(.095*a.brace-.145*punch-.32*a.guard)
+   elbow.rotation.x+=1.54*a.brace-1.568*punch+.38*draw+.302*a.guard+.6*jump
+   const size=.001+.999*stage(.115,.68)
+   hip.scale.setScalar(size)
+   hip.position.y=H*size-.63*fold+up-(H-3.049)*lift
+   hip.position.z=1.31*(1-stage(.22,.78))
    // 足首の位置から、もも・ひざ・足首の角度を出す
-   const dy=Math.max(.3,H-g),r=Math.min(2.7295,Math.max(.9,Math.hypot(f,dy))),A=Math.atan2(f,dy)+Math.acos(Math.min(1,(TH*TH+r*r-SH*SH)/(2*TH*r))),B=Math.PI-Math.acos(Math.max(-1,Math.min(1,(TH*TH+SH*SH-r*r)/(2*TH*SH))))
-   hip.rotation.x=A*lift;knee.rotation.x=-B*lift;foot.rotation.x=(toe-A+B)*lift
+   const dy=Math.max(.3,H-g-.63*fold+up-(H-3.049)*lift),r=Math.min(2.7295,Math.max(.9,Math.hypot(f,dy))),A=Math.atan2(f,dy)+Math.acos(Math.min(1,(TH*TH+r*r-SH*SH)/(2*TH*r))),B=Math.PI-Math.acos(Math.max(-1,Math.min(1,(TH*TH+SH*SH-r*r)/(2*TH*SH))))
+   hip.rotation.x=A;knee.rotation.x=-B;foot.rotation.x=toe-A+B
+   if(active){
+    hip.rotation.x+=1.49*a.chamber+.42*jump
+    knee.rotation.x+=-1.35*a.chamber+1.31*a.extend-.65*jump
+    foot.rotation.x+=-.12*a.chamber+.24*a.extend
+   }
+   if(air){
+    arm.rotation.set(-.24-.19*dive,0,s*(.48-.30*dive+.025*breath),'YXZ')
+    elbow.rotation.x=.16-.1*dive
+    hip.rotation.x=.15*s*(1-dive)+.076
+    hip.rotation.z=s*(.097-.052*dive)
+    knee.rotation.x=-.23*(1-dive)-.026
+    foot.rotation.x=-hip.rotation.x-knee.rotation.x
+   }else hip.rotation.z=0
    arm.updateMatrix();elbow.updateMatrix();hip.updateMatrix();knee.updateMatrix()
    const shield=rig.shields[s<0?'left':'right']
    shield.copy(torso.matrix).multiply(arm.matrix).multiply(elbow.matrix)

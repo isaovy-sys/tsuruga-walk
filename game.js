@@ -87,6 +87,15 @@ const sm01=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 const suiko=()=>{const ky=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0),g=Math.max(inp.gas,pad.gas,ky<0?1:0),b=Math.max(inp.brk,pad.brk,ky>0?1:0);return b>.05?-b:g}
 // 飛行から道路へ：速さを残したまま車にもどり、羽根は走りながらしまう
 function oriru(){
+ if(SK.st.fromRobot){
+  const a=SK.st
+  Object.assign(C,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,v:0,vs:0,pit:0,rol:0,st:0,ban:0,dr:0})
+  Object.assign(P,{fly:false,car:true,x:a.x,y:a.y,z:a.z,yaw:a.yaw})
+  C.mode.reset();Object.assign(C.mode,{want:'robot',robot:1,yure:1})
+  cy.yaw=a.cy;cy.pit=.16;cy.idle=0;first=false;SK.stop()
+  body.classList.remove('fly');body.classList.add('car','rpRobot');pedalOff();shotFrom()
+  snd.robot('land',1);pad.hit(5);guide?.tick(0,true);return
+ }
  const s=SK.st,{deploy,rpm,a}=s,f=[-Math.sin(s.yaw),-Math.cos(s.yaw)]
  Object.assign(C,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,v:cl(s.vx*f[0]+s.vz*f[1],-4,drive.limit/3.6),vs:cl((-s.vx*f[1]+s.vz*f[0])*.35,-3,3),pit:s.pit*.5,rol:s.rol*.5,st:0,ban:0,dr:0,umiT:.9})
  cy.yaw=s.cy;cy.pit=cl(s.cp,.08,.4);cy.idle=1;SK.stop(true);Object.assign(s,{rp3:true,deploy,rpm,a,haya:-1})
@@ -94,7 +103,23 @@ function oriru(){
 }
 const michiN=(x,z)=>{let n=nearRoad(x,z,4);if(!n||n.d>170)n=nearRoad(x,z,5)||n;if(!n)return null;const{r}=n;return{r,x:n.x,z:n.z,u:n.u,v:n.v,d:n.d,o:r.o,lane:-(r.o?(r.l>1?r.w/4:0):Math.min(r.w/4,3))}}
 function mizu(){if(!SK||C.doorTime||noru().on)return;if(P.fly)return SK.chaku(hako());if(!P.car)return say('車に乗ってから使えます');const u=SK.umi(C.x,C.z,hako());if(!u)return say('近くに水辺がありません','海・川・湖から500mくらいまで近づくと使えます');soar(u)}
-function soar(yuku){if(!Array.isArray(yuku))yuku=null;if(!SK||P.fly||C.doorTime||noru().on)return;if(P.car){if(SK.st.haya||Math.hypot(C.v,C.vs||0)>.3&&!C.leave){if(!SK.st.haya)say(yuku?'水上モードへ':'飛行モードへ',yuku?'走りながらローターを展開して、水面へ降ります':'走りながらローターを展開します');SK.hashiri(yuku);return}
+import {action,advance} from './rp3-action.js'
+function fight(kind){
+ if(P.car&&!P.fly&&run&&!open&&!nemu&&!busy0())action(C.mode,kind)
+}
+document.getElementById('rpFight').onclick=e=>{if(e.target.dataset.move)fight(e.target.dataset.move)}
+function soar(yuku){if(!Array.isArray(yuku))yuku=null;if(!SK||P.fly||C.doorTime||noru().on)return;if(P.car){
+ if(C.mode.robot===1&&C.mode.want==='robot'&&!yuku){
+  $('rpPanel').hidden=true
+  if(!SK.start({rp3:true,launch:true,fromRobot:true,x:C.x,y:C.y,z:C.z,yaw:C.yaw}))return
+  const v=cl(C.mode.v||0,-3,12)
+  Object.assign(SK.st,{vx:-Math.sin(C.yaw)*v,vz:-Math.cos(C.yaw)*v,vy:5,ground:false,rig:0,launchRise:1})
+  C.mode.reset();C.v=C.vs=C.st=C.ban=0;C.leave=false
+  Object.assign(P,{car:false,fly:true,x:C.x,y:C.y,z:C.z,yaw:C.yaw})
+  body.classList.remove('car','rpRobot');body.classList.add('fly')
+  reset();shotFrom();guide?.tick(0,true);snd.robot('launch',1);pad.hit(5);say("ジェット飛行","前進で加速・もう一度押すと着地");return
+ }
+ if(SK.st.haya||Math.hypot(C.v,C.vs||0)>.3&&!C.leave){if(!SK.st.haya)say(yuku?'水上モードへ':'飛行モードへ',yuku?'走りながらローターを展開して、水面へ降ります':'走りながらローターを展開します');SK.hashiri(yuku);return}
  if(C.mode.want||C.mode.camp||C.mode.robot)return say('先に車へ戻してください')
  if(Object.values(C.openings).some(Boolean)||!$('rpPanel').hidden)return say('ドアを閉めて操作を終えてください')
  SK.st.rig=0;if(!SK.start({rp3:true,launch:true,x:C.x,y:C.y,z:C.z,yaw:C.yaw}))return
@@ -135,7 +160,7 @@ function traffic(dt,t){const F=P.car?C:P;for(const c of tc){if(!c.on){if(rnd()<.
  // 後ろに並んだ車がカメラをふさぐ時は、その車だけ映さない
  const vx=cam.position.x-C.x,vz=cam.position.z-C.z,vl=Math.hypot(vx,vz)||1,inWay=c=>{if(!P.car||first)return false;const x=c.x-C.x,z=c.z-C.z,a=(x*vx+z*vz)/vl,b=c.t==='bus'?6.5:3.2;return a>1.5&&a<vl+b&&Math.abs(x*vz-z*vx)/vl<2.1};
  CAR.begin();for(const c of tc)if(c.on&&c.x!==undefined&&!inWay(c)){c.sp=(c.sp||0)+c.v*dt/CAR.K[c.t].r;CAR.car(c.t,c.x,(c.hy=S.floor(c.x,c.z,S.roads[c.ri].t||S.roads[c.ri].ry?S.roads[c.ri].yf(S.roads[c.ri].L[c.k]+c.s*c.dir):S.roads[c.ri].fly?undefined:S.H(c.x,c.z)))+.04,c.z,c.yaw,c.col,want0(c),Math.hypot(c.x-cam.position.x,c.z-cam.position.z),-c.sp,0,c.id+1,...lean(c,dt))}
- if(C.doorTime||nr?.on||!(P.car&&first)){me.updateMatrixWorld();CAR.own(MYC,me.matrixWorld,'#80132e',P.car?(C.v<-.12?3:C.br?2:1):0,-C.sp,-C.st,C.doorAngle,C.openings,SK&&(P.fly&&SK.st.rp3||!P.fly&&(SK.st.haya||SK.st.deploy>0||SK.st.rig>0))?SK.st:null,C.mode)}CAR.end()}
+ if(C.doorTime||nr?.on||!(P.car&&first)){me.updateMatrixWorld();CAR.own(MYC,me.matrixWorld,'#80132e',P.car?(C.v<-.12?3:C.br?2:1):0,-C.sp,-C.st,C.doorAngle,C.openings,SK&&(P.fly&&SK.st.rp3||!P.fly&&(SK.st.haya||SK.st.deploy>0||SK.st.rig>0))?SK.st:null,SK?.st.fromRobot||C.mode)}CAR.end()}
 const MYC='rp3',want0=c=>c.brk?2:1;let CAR;
 // ---- 電車
 function chain(k,re,near){const E=S.rails.filter(r=>r.k===k&&r.p.length>1&&(!re||re.test(r.n))).map(r=>({p:r.p.map((q,i)=>[q[0],q[1],r.y[i]])}));const K=q=>q[0].toFixed(0)+','+q[1].toFixed(0),m=new Map();E.forEach((e,i)=>{for(const s of[0,1]){const q=K(s?e.p.at(-1):e.p[0]);(m.get(q)||m.set(q,[]).get(q)).push([i,s])}});let best=[],bl=0;E.forEach((e0,i0)=>{for(const s0 of[0,1]){{const q=s0?e0.p.at(-1):e0.p[0];if(m.get(K(q)).length>1||near&&Math.hypot(q[0]-near[0],q[1]-near[1])>90)continue}const used=new Set();let i=i0,s=s0,out=[],L=0;for(;;){used.add(i);const p=s?E[i].p.slice().reverse():E[i].p;for(const q of p){if(out.length)L+=Math.hypot(q[0]-out.at(-1)[0],q[1]-out.at(-1)[1]);out.push(q)}const a=out.at(-3)||out[0],b=out.at(-1);let nx=null,bd=.55;for(const[j,t]of m.get(K(b))||[]){if(used.has(j))continue;const q=t?E[j].p.at(-2):E[j].p[1],l1=Math.hypot(b[0]-a[0],b[1]-a[1])||1,l2=Math.hypot(q[0]-b[0],q[1]-b[1])||1,d=((b[0]-a[0])*(q[0]-b[0])+(b[1]-a[1])*(q[1]-b[1]))/l1/l2;if(d>bd){bd=d;nx=[j,t]}}if(!nx)break;[i,s]=nx}if(L>bl){bl=L;best=out}}});const L=[0];for(let i=1;i<best.length;i++)L.push(L[i-1]+Math.hypot(best[i][0]-best[i-1][0],best[i][1]-best[i-1][1]));return{p:best,L,len:bl}}
@@ -179,7 +204,7 @@ const place=(F=P.car?C:P)=>{let n='',q=90;for(const e of D.named){const d=Math.h
 function take(){const r=v=>Math.round(v*1000)/1000,F=P.car?C:P,t=guide?.target;return{x:r(F.x),z:r(F.z),y:r(F.y),yaw:r(P.car?cy.yaw:P.yaw),cx:r(C.x),cz:r(C.z),cyaw:r(C.yaw),car:P.car?1:0,first:first?1:0,se,we,tm,place:place(),n:D.pl.filter(p=>found[p[0]]).length,goal:t?t.slice(0,3):null,m:mai.id,...P.car&&C.mode.want==='robot'&&C.mode.robot===1?{rb:1}:{},...P.fly?SK.save():{}}}
 // 記録の場所へ置く。街を建てる前に場所だけ、建てた後に車と向きを合わせる
 function putAt(d){C.mode.reset();SK?.stop();P.fly=false;body.classList.remove('fly');nr?.stop();vw=null;C.doorAngle=C.doorTime=0;P.car=false;P.x=d.x;P.z=d.z;P.yaw=d.yaw;P.pit=0;C.v=0;C.st=0;C.vs=C.dr=C.yr=C.slide=0;C.leave=false}
-function settle(d){let yobu=true;callCar();if(Math.hypot(d.cx-d.x,d.cz-d.z)<150&&!wet(d.cx,d.cz)&&!S.inB(d.cx,d.cz)){C.x=d.cx;C.z=d.cz;C.yaw=d.cyaw;yobu=false}C.y=S.floor(C.x,C.z,d.car?d.y:undefined);if(d.arr)arrive(d);else if(d.car){P.car=true;if(d.rb){C.mode.want='robot';C.mode.robot=1}P.x=C.x;P.z=C.z;cy.yaw=d.yaw;cy.pit=.12;cy.idle=9}else if(d.fly&&SK){P.fly=true;SK.st.rig=d.water?1:0;SK.start({...d,rp3:true});body.classList.add('fly')}else if(!S.inB(P.x,P.z)&&!wet(P.x,P.z)){if(Math.hypot(C.x-P.x,C.z-P.z)<(yobu?6:1.6))zurasu()}else{P.x=C.x+Math.cos(C.yaw)*1.7;P.z=C.z-Math.sin(C.yaw)*1.7;hitWalls(P,.35);if(yobu)zurasu()}P.y=P.fly?SK.st.y:S.floor(P.x,P.z,d.arr?undefined:d.y);first=!!d.first;$('view').textContent=first?'外から':'運転席';body.classList.toggle('car',P.car);reset()}
+function settle(d){let yobu=true;callCar();if(Math.hypot(d.cx-d.x,d.cz-d.z)<150&&!wet(d.cx,d.cz)&&!S.inB(d.cx,d.cz)){C.x=d.cx;C.z=d.cz;C.yaw=d.cyaw;yobu=false}C.y=S.floor(C.x,C.z,d.car?d.y:undefined);if(d.arr)arrive(d);else if(d.car){P.car=true;if(d.rb){C.mode.want='robot';C.mode.robot=1}P.x=C.x;P.z=C.z;cy.yaw=d.yaw;cy.pit=.12;cy.idle=9}else if(d.fly&&SK){P.fly=true;SK.st.rig=d.water?1:0;SK.start({...d,rp3:true,fromRobot:!!d.jet});if(d.jet)first=false;body.classList.add('fly')}else if(!S.inB(P.x,P.z)&&!wet(P.x,P.z)){if(Math.hypot(C.x-P.x,C.z-P.z)<(yobu?6:1.6))zurasu()}else{P.x=C.x+Math.cos(C.yaw)*1.7;P.z=C.z-Math.sin(C.yaw)*1.7;hitWalls(P,.35);if(yobu)zurasu()}P.y=P.fly?SK.st.y:S.floor(P.x,P.z,d.arr?undefined:d.y);first=!!d.first;$('view').textContent=first?'外から':'運転席';body.classList.toggle('car',P.car);reset()}
 function refreshPlace(d){
  if(!d||(d.m||HAJIME)!==mai.id)return d
  const pos=d.car?{x:d.cx,z:d.cz}:d
@@ -188,7 +213,7 @@ function refreshPlace(d){
 function goal(d){guide.reset();const t=d.goal;if(!t||!Number.isFinite(t[1])||!Number.isFinite(t[2]))return;const i=D.pl.findIndex(p=>p[0]===t[0]);guide.go(i>=0?i:[window.fukuiPC&&t[0]||place({x:t[1],z:t[2]}),t[1],t[2]],false,true)}
 // PCでは画面をクリックするとマウスだけで見まわせる
 if(window.fukuiPC){
- $('how').replaceChildren('W A S D で移動、画面をクリックするとマウスで見まわせます（Esc で矢印に戻る）',document.createElement('br'),'E 車に乗る　F 変形・着陸・着水・再離水　J キャンプ　K ロボット　Shift 走る　C 視点　M 地図　N ミニマップの大きさ　T 時間　Y 季節　U 天気　F11 全画面',document.createElement('br'),'コントローラーは、つないでボタンを押すと使えます')
+ $('how').replaceChildren('W A S D で移動、画面をクリックするとマウスで見まわせます（Esc で矢印に戻る）',document.createElement('br'),'E 車に乗る　F 変形・着陸・着水・再離水　J キャンプ　K ロボット　Z パンチ　X キック　B ガード　Shift 走る　C 視点　M 地図　N ミニマップの大きさ　T 時間　Y 季節　U 天気　F11 全画面',document.createElement('br'),'コントローラーは、つないでボタンを押すと使えます')
  cvs.addEventListener('click',()=>{if(run&&!open&&!document.pointerLockElement)cvs.requestPointerLock()?.catch?.(()=>{})})
  document.addEventListener('mousemove',e=>{if(document.pointerLockElement!==cvs||open)return;const dx=cl(e.movementX,-240,240)*.0021,dy=cl(e.movementY,-240,240)*.0021;if(P.fly)SK.look(dx,dy);else if(P.car){cy.yaw-=dx;cy.pit=cl(cy.pit+dy*.6,-.12,1.1);cy.idle=0}else{P.yaw-=dx;P.pit=cl(P.pit-dy,-1.35,1.35)}})
 }
@@ -268,8 +293,8 @@ settings.bind({
   if(k==='collision'&&P.car&&v!==2&&S.inB(C.x,C.z)){callCar();P.x=C.x;P.z=C.z}
  }
 })
-addEventListener('keydown',e=>{if($('settings').open)return;if(AN?.on){if(/^(Escape|KeyG|Enter|Space|KeyE)$/.test(e.code)){e.preventDefault();AN.close()}return}if(body.classList.contains('wait'))return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;key[e.code]=true;if(e.code==='KeyM'){if(MV?.W?.on&&!open){menu(true);PZ.map(true)}else menu(!open)}if(e.code==='Escape'){if(!open){e.preventDefault();PZ.open();return}if($('mapBox').classList.contains('full')){if(!MV?.esc())PZ.back()}else menu(false)}if(open)return;if(!e.repeat&&e.code==='KeyJ')C.mode.select('camp');if(!e.repeat&&e.code==='KeyK')C.mode.select('robot');if(e.code==='KeyG')AN?.open();if(e.code==='KeyE')ride();if(e.code==='KeyF')P.fly?ride():soar();if(e.code==='KeyV')mizu();if(e.code==='KeyC')$('view').click();if(e.code==='KeyN')mmNext();if(e.code==='KeyT')setTime((tm+1)%3);if(e.code==='KeyY')setSeason((se+1)%4);if(e.code==='KeyU')setWeather((we+1)%4)});addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>reset());document.addEventListener('visibilitychange',()=>snd.hush(document.hidden||open));
-const pad=controller({prefs:drive,state:()=>moving?'move':!run?'load':open?'wait':'play',act:{asleep:()=>nemu,mm:mmNext,car:()=>P.car,fly:()=>P.fly,soar,mizu,sui:()=>suiW,robo:()=>P.car&&C.mode.want==='robot',umi:()=>umiAri,first:()=>first,eye:()=>eye,ride,menu,pause:PZ,annai:()=>AN,view(){$('view').click()},settings(){$('gear').click()},map:{get W(){return MV?.W},esc:()=>MV?.esc(),step:(x,y,c)=>MV?.step(x,y,c),hover:(x,y)=>MV?.hover(x,y),pan:(a,b)=>MV?.pan(a,b),zoom:k=>MV?.zoom(k),center:()=>MV?.center(),point:(x,y)=>MV?.point(x,y),zoomAt:(k,x,y)=>MV?.zoomAt(k,x,y),here:()=>MV?.here()},
+addEventListener('keydown',e=>{if($('settings').open)return;if(AN?.on){if(/^(Escape|KeyG|Enter|Space|KeyE)$/.test(e.code)){e.preventDefault();AN.close()}return}if(body.classList.contains('wait'))return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;key[e.code]=true;if(e.code==='KeyM'){if(MV?.W?.on&&!open){menu(true);PZ.map(true)}else menu(!open)}if(e.code==='Escape'){if(!open){e.preventDefault();PZ.open();return}if($('mapBox').classList.contains('full')){if(!MV?.esc())PZ.back()}else menu(false)}if(open)return;if(!e.repeat&&['KeyZ','KeyX','KeyB'].includes(e.code))fight(({KeyZ:'punch',KeyX:'kick',KeyB:'guard'})[e.code]);if(!e.repeat&&e.code==='KeyJ')C.mode.select('camp');if(!e.repeat&&e.code==='KeyK')C.mode.select('robot');if(e.code==='KeyG')AN?.open();if(e.code==='KeyE')ride();if(e.code==='KeyF')P.fly?ride():soar();if(e.code==='KeyV')mizu();if(e.code==='KeyC')$('view').click();if(e.code==='KeyN')mmNext();if(e.code==='KeyT')setTime((tm+1)%3);if(e.code==='KeyY')setSeason((se+1)%4);if(e.code==='KeyU')setWeather((we+1)%4)});addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>reset());document.addEventListener('visibilitychange',()=>snd.hush(document.hidden||open));
+const pad=controller({prefs:drive,state:()=>moving?'move':!run?'load':open?'wait':'play',act:{asleep:()=>nemu,mm:mmNext,car:()=>P.car,fly:()=>P.fly,soar,mizu,fight,sui:()=>suiW,robo:()=>P.car&&C.mode.want==='robot',umi:()=>umiAri,first:()=>first,eye:()=>eye,ride,menu,pause:PZ,annai:()=>AN,view(){$('view').click()},settings(){$('gear').click()},map:{get W(){return MV?.W},esc:()=>MV?.esc(),step:(x,y,c)=>MV?.step(x,y,c),hover:(x,y)=>MV?.hover(x,y),pan:(a,b)=>MV?.pan(a,b),zoom:k=>MV?.zoom(k),center:()=>MV?.center(),point:(x,y)=>MV?.point(x,y),zoomAt:(k,x,y)=>MV?.zoomAt(k,x,y),here:()=>MV?.here()},
  look(x,y){if(P.fly)SK.look(x,y);else if(P.car){cy.yaw-=x;cy.pit=cl(cy.pit+y*.6,-.12,1.1);cy.idle=0}else{P.yaw-=x;P.pit=cl(P.pit-y,-1.35,1.35)}},front:()=>mae0(),
  time(){setTime((tm+1)%3);say(['昼','夕方','夜'][tm])},season(){setSeason((se+1)%4);say(['春','夏','秋','冬'][se])},weather(){setWeather((we+1)%4);say(['晴れ','くもり','雨','雪'][we])},lost(){say('コントローラーが外れました','つなぎ直してボタンを押してください')}}});
 let lens,finish,cabin;
@@ -289,7 +314,7 @@ const updateDoors=doorControls(P,C,()=>busy0()||AN?.on||!!SK?.st.haya,kind=>{
   if(S.inB(X,Z)||wet(X,Z)||Math.abs(S.floor(X,Z,C.y)-C.y)>.68)return false
  }
  return true
-});const busy0=()=>C.doorTime||noru().on;let AN=null;function step(dt,t){const nb=noru().on;if(nb){const w=nr.walking;nr.tick(dt);if(w&&!nr.walking&&nr.on)shotFrom();if(!nr.on)shotFrom()}else swing(C,dt);const doorsActive=updateDoors(dt),busy=C.doorTime||nr.on;const kx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),ky=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0);const rd=AN?.on?0:1,mx=cl(inp.mx+kx+pad.mx,-1,1)*rd,my=cl(inp.my+ky+pad.my,-1,1)*rd;if(P.car||P.fly)P.air=P.pre=0;AN?.tick(dt,P.x,P.z,!P.car&&!P.fly&&!busy0(),pad.on?pad.name(1):'G');
+},snd.transform);const busy0=()=>C.doorTime||noru().on;let AN=null;function step(dt,t){const nb=noru().on;if(nb){const w=nr.walking;nr.tick(dt);if(w&&!nr.walking&&nr.on)shotFrom();if(!nr.on)shotFrom()}else swing(C,dt);const doorsActive=updateDoors(dt),busy=C.doorTime||nr.on;const kx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),ky=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0);const rd=AN?.on?0:1,mx=cl(inp.mx+kx+pad.mx,-1,1)*rd,my=cl(inp.my+ky+pad.my,-1,1)*rd;if(P.car||P.fly)P.air=P.pre=0;AN?.tick(dt,P.x,P.z,!P.car&&!P.fly&&!busy0(),pad.on?pad.name(1):'G');
  SK?.tick(dt,{box:hako(),edge:hashi,x:mx,f:P.fly&&SK.st.water?suiko():pad.on&&pad.fly?-pad.fly[1]+-ky:-my,up:Math.max(key.Space?1:0,pad.fly?.[2]||0),dn:Math.max(key.ShiftLeft||key.ShiftRight?1:0,pad.fly?.[3]||0),car:P.fly?null:C,road:michiN,oriru,tobu:tobu2,agaru,hit:v=>{pad.hit(v);snd.impact(v)},done:()=>ride(),folded});
  {const w=!!(P.fly&&SK?.st.water);if(w!==suiW){suiW=w;body.classList.toggle('mizu',w);if(!w&&!P.car)pedalOff()}}if(P.fly){if(SK.st.rp3){const s=SK.st;
  const goal=s.float||0
@@ -297,7 +322,8 @@ const updateDoors=doorControls(P,C,()=>busy0()||AN?.on||!!SK?.st.haya,kind=>{
  Object.assign(C,{x:s.x,y:s.y,z:s.z,yaw:s.yaw,pit:s.pit,rol:s.rol})}L?.hero?.(P.x,P.y,P.z,P.yaw,dt,false);C.v*=.9}
  else if(!P.car){let l=busy?0:Math.hypot(mx,my);const run=pad.run||inp.run||inp.far||key.ShiftLeft||key.ShiftRight,tgt=(run?6.2:2.6)*Math.min(1,l/.85);P.sp=(P.sp||0)+(tgt-(P.sp||0))*Math.min(1,dt*(P.air?3:9));const sp=P.sp,jp=!busy&&!!(key.Space||pad.jump);pad.jump=false;if(l>.01){const s=Math.sin(P.yaw),c=Math.cos(P.yaw),x=(mx*c+my*s)/l,z=(-mx*s+my*c)/l,o=[P.x,P.z];P.x+=x*sp*dt;P.z+=z*sp*dt;hitWalls(P,.34);if(wet(P.x,P.z)){P.x=o[0];P.z=o[1]}P.bob+=sp*dt*1.9}const y=S.floor(P.x,P.z,P.y);if(P.air){P.vy-=14*dt;P.y+=P.vy*dt;if(P.y<=y&&P.vy<=0){P.y=y;P.air=0}}else if(P.pre){P.pre-=dt;if(P.pre<=0){P.pre=0;P.air=1;P.vy=5.3}}else if(jp&&!P.jk)P.pre=sp>2.4?.05:.1;else if(P.y-y>.8){P.air=1;P.vy=0}else P.y+=(y-P.y)*Math.min(1,dt*12);P.jk=!!key.Space;if(!busy&&Math.hypot(P.x-C.x,P.z-C.z)<3){const c=Math.cos(C.yaw),s=Math.sin(C.yaw),X=P.x-C.x,Z=P.z-C.z;let a=X*c-Z*s,b=X*s+Z*c;const u=1.2-Math.abs(a),v=2.62-Math.abs(b);if(u>0&&v>0){if(u<v)a=a<0?-1.2:1.2;else b=b<0?-2.62:2.62;P.x=C.x+a*c+b*s;P.z=C.z-a*s+b*c}}const tp=!eye&&!!L?.hero;if(tp)follow(dt);else{cam.position.set(P.x,P.y+1.62+Math.sin(P.bob*1.0)*.028,P.z);cam.rotation.set(P.pit,P.yaw,0,'YXZ')}L?.hero?.(P.x,P.y+.055,P.z,P.yaw,dt,alive()&&tp&&back3>.7,P.air,P.vy||0,P.pre||0);C.v*=.9}
  else if(C.mode.robot||C.mode.want==='robot'){
-  const m=C.mode,walking=m.robot===1&&m.want==='robot'&&!busy
+  const m=C.mode;advance(m,dt,pad,snd)
+  const walking=!m.attack&&m.robot===1&&m.want==='robot'&&!busy
   L?.hero?.(P.x,P.y,P.z,P.yaw,dt,false)
   // 半分までは歩き、いっぱいで走る。シフトを押している間は歩き
   let in0=walking?cl(-my+Math.max(inp.gas,pad.gas)-Math.max(inp.brk,pad.brk),-1,1):0;if((key.ShiftLeft||key.ShiftRight)&&in0>.5)in0=.5
@@ -306,13 +332,13 @@ const updateDoors=doorControls(P,C,()=>busy0()||AN?.on||!!SK?.st.haya,kind=>{
   m.t=t;m.back=m.v<0;m.push=(m.push||0)+(cl((m.v-v0)/Math.max(dt,.004)/9,-1,1)-(m.push||0))*Math.min(1,dt*6)
   const kabe=(x,z)=>{const y=S.floor(x,z,C.y);if(Math.abs(y-C.y)>.62)return true;for(let j=0;j<8;j++){const a=x+1.92*Math.cos(j*Math.PI/4),b=z+1.92*Math.sin(j*Math.PI/4);if(wet(a,b)||S.inB(a,b))return true}return false}
   let ok=!m.v;if(m.v)for(const[a,k]of[[0,1],[.5,.8],[-.5,.8],[1,.5],[-1,.5]]){const d=m.v*dt*k,x=C.x-d*Math.sin(C.yaw+a),z=C.z-d*Math.cos(C.yaw+a);if(kabe(x,z))continue;C.x=P.x=x;C.z=P.z=z;ok=true;if(k<1)m.v*=1-dt*(1-k)*4;break}
-  if(!ok){if(go>5){pad.hit(go);snd.impact(go*.7)}m.v=0}
+  if(!ok){if(go>5){pad.hit(go);snd.robot('collision',cl(go/12,.45,1))}m.v=0}
   C.y+=(S.floor(C.x,C.z,C.y)-C.y)*Math.min(1,dt*18)
   // 歩幅：歩き3.7m、走り9.2m（左右2歩ぶん）。足が地面をすべらない
   m.run=(m.run||0)+(sm01((go-4.6)/5)-(m.run||0))*Math.min(1,dt*5);const p0=m.phase||0;m.phase=p0+m.v*dt/(3.7+5.5*m.run);if(!go&&m.move<.02)m.phase=0
   m.move+=(Math.min(1,go/1.6)-m.move)*Math.min(1,dt*(go?7:5))
   // 着地：重い足音、ゆれ、土けむり
-  if(go>1&&Math.floor(p0*2+.98)!==Math.floor(m.phase*2+.98)){const s=Math.floor(m.phase*2+.98)%2?-1:1,c=Math.cos(C.yaw),n=Math.sin(C.yaw),k=.35+.65*m.run,u=s*.6,w=-1.2*k;m.yure=k;snd.fumu?.(k);pad.hit(2+4*k);SK?.kemuri(C.x+u*c+w*n,C.y+.05,C.z-u*n+w*c,k,[-n*m.v,-c*m.v])}
+  if(ok&&go>1&&Math.floor(p0*2+.98)!==Math.floor(m.phase*2+.98)){const s=Math.floor(m.phase*2+.98)%2?-1:1,c=Math.cos(C.yaw),n=Math.sin(C.yaw),k=.35+.65*m.run,u=s*.6,w=-1.2*k;m.yure=k;snd.robot('foot',.55+.45*k,s*.26);pad.hit(2+4*k);SK?.kemuri(C.x+u*c+w*n,C.y+.05,C.z-u*n+w*c,k,[-n*m.v,-c*m.v])}
   m.yure=Math.max(0,(m.yure||0)-dt*4.5)
   C.pit=C.rol=C.ban=C.st=C.throttle=0;C.reverseInput=0
   cy.idle+=dt;if(go>.5&&cy.idle>-.55)cy.yaw+=Math.atan2(Math.sin(C.yaw-cy.yaw),Math.cos(C.yaw-cy.yaw))*Math.min(1,dt*(2.2+m.run*1.6))

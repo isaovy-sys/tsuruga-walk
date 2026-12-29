@@ -1,4 +1,5 @@
-export function doorControls(P,C,blocked,outside,say,room){
+import {mobile} from './tex.js'
+export function doorControls(P,C,blocked,outside,say,room,onTransform){
  const button=document.getElementById('rpDoors'),menu=document.getElementById('rpPanel')
  const mode=C.mode={camp:0,robot:0,phase:0,move:0,want:''}
  const camp=document.getElementById('rpCamp'),bot=document.getElementById('rpBot')
@@ -18,10 +19,10 @@ export function doorControls(P,C,blocked,outside,say,room){
   if(P.car)outside(kind)
   mode.want=kind;menu.hidden=true
   if(kind==='camp'){target.up=target.left=1;say('キャンプ設営','降りてタープ側へ回れます')}
-  else say('ロボットに変形','少し倒すと歩き、いっぱいで走る')
+  else say('ロボットに変形',mobile&&!window.fukuiPC?'左の丸で歩く。飛行モードでジェット飛行':'Z パンチ・X キック・B ガード・F 飛行')
  }
  mode.select=choose
- mode.reset=()=>{close();for(const k of keys)pos[k]=0;mode.camp=mode.robot=mode.phase=mode.move=mode.v=mode.run=mode.turn=0;menu.hidden=true}
+ mode.reset=()=>{if(mode.robot>0&&mode.robot<1)onTransform?.(mode.robot,mode.robot);mode.attack=null;close();for(const k of keys)pos[k]=0;mode.camp=mode.robot=mode.phase=mode.move=mode.v=mode.run=mode.turn=0;menu.hidden=true}
  function paint(){
   camp.textContent=mode.want==='camp'?'キャンプ撤収':'キャンプ'
   bot.textContent=mode.want==='robot'?'車に戻す':'ロボット'
@@ -68,7 +69,9 @@ export function doorControls(P,C,blocked,outside,say,room){
   if(button.hidden)menu.hidden=true
   if(P.fly)mode.reset()
   if(!mode.want&&(Math.hypot(C.v,C.vs||0)>=.08||P.car&&(C.leave||blocked())))close()
+  const previous=mode.robot
   mode.robot=Math.max(0,Math.min(1,mode.robot+dt*(mode.want==='robot'?.42:mode.v?0:-.52)))
+  if(previous!==mode.robot||mode.robot>0&&mode.robot<1)onTransform?.(previous,mode.robot)
   mode.camp=Math.max(0,Math.min(1,mode.camp+dt*(mode.want==='camp'?.33:-.44)))
   let active=false
   for(const k of keys){

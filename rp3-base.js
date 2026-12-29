@@ -1,4 +1,4 @@
-import {forge} from './rp3-mech.js'
+import {seven,loadSeven} from './rp3-seven.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from './rounded.js'
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
@@ -76,16 +76,17 @@ function campsite(root){
   for(const part of [roof,awning,kitchen,patio])part.visible=part.scale.x*part.scale.y*part.scale.z>.001
  }
 }
-export function special(parent){
+export async function special(parent){
+ const geos=await loadSeven()
  const base=group(parent),bot=group(parent),shields={left:new T.Matrix4(),right:new T.Matrix4()}
  for(const p of [base,bot])p.matrixAutoUpdate=p.visible=false
  let camp,robot
- const rig={shields,wheels:Array.from({length:4},()=>new T.Matrix4()),chest:new T.Matrix4()}
+ const rig={feet:[new T.Vector3(),new T.Vector3()],shields,struts:[],wheels:Array.from({length:4},()=>new T.Matrix4()),plate:new T.Matrix4(),nose:new T.Matrix4(),body:new T.Matrix4()}
  return {...rig,hide(){base.visible=bot.visible=false},update(m,state){
   const t=state?.camp||0,v=state?.robot||0
   base.visible=t>0;bot.visible=v>0
   for(const p of [base,bot])if(p.visible){p.matrix.copy(m);p.matrixWorldNeedsUpdate=true}
   if(t)(camp??=campsite(base))(t)
-  if(v)(robot??=forge(bot,rig))(v,state)
+  if(v)(robot??=seven(bot,rig,geos))(v,state)
  }}
 }

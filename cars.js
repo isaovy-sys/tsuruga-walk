@@ -93,40 +93,59 @@ export async function fleet(url,wx,WU){
     // 裏返さずにリムを正面へ向ける
     const target=modes.wheels[j]
     Mw.decompose(p0,q0,s0);target.decompose(p1,q1,s1)
-    Mw.compose(p0.lerp(p1,r),q0.slerp(q1,r),s0.lerp(s1,r))
+    const front=j<2,u=T.MathUtils.smoothstep(mode.robot,front?.085:.455,front?.66:.805)
+    p0.lerp(p1,u);p0.x+=Math.sign(w[0])*(front?.55:.31)*Math.sin(Math.PI*u)
+    s0.lerp(s1,u)
+    s0.x=Math.max(.96,s0.x);s0.y=s0.z=Math.max(1,s0.y)
+    if(!front)p0.x+=Math.sign(w[0])*.64*T.MathUtils.smoothstep(mode.robot,.21,.47)*(1-u)
+    p0.y=Math.max(p0.y,w[1]*s0.y)
+    modes.struts[j](p0,mode.robot)
+    Mw.compose(p0,q0.slerp(q1,u),s0)
    }
    one(k,'wheel',new T.Matrix4().multiplyMatrices(m,Mw),h,l)}};
  const shade=(k,m)=>{const z=K[k];Mw.makeScale((k==='bus'?2.5:k.startsWith('kei')||k==='every'||k==='acty'?1.48:1.78)+.42,1,z.L+.4);Mw.setPosition(0,.049,0);SH.setMatrixAt(sh++,new T.Matrix4().multiplyMatrices(m,Mw))};
- await yasu();let parkN=0;const detail=details(WU);await yasu();const lowered=new T.Matrix4(),rear=new T.Matrix4(),leafWorld=new T.Matrix4(),hinge=new T.Matrix4(),interior=shell(panes);detail.group.add(interior.group);const modes=special(detail.group),pack=new T.Matrix4(),frontBody=new T.Matrix4(),joint=new T.Matrix4();const deploy=rotorKit(interior),pontoons=floats(interior.group);
+ await yasu();let parkN=0;const detail=details(WU);await yasu();const lowered=new T.Matrix4(),rear=new T.Matrix4(),leafWorld=new T.Matrix4(),hinge=new T.Matrix4(),interior=shell(panes);detail.group.add(interior.group);const airborne=new T.Matrix4(),modes=await special(detail.group),pack=new T.Matrix4(),frontBody=new T.Matrix4(),joint=new T.Matrix4();const deploy=rotorKit(interior),pontoons=floats(interior.group);
  let nb=0;return{K,mesh:B,shadow:SH,bus:K.bus.m,extras:detail.group,
   // 止まっている車（たまに並べ直す）
   park(l,x,z){detail.resetPark();const R=mobile?100:230,a=[];for(const p of l){const d=Math.hypot(p.x-x,p.z-z);if(d<R)a.push([d,p])}a.sort((p,q)=>p[0]-q[0]);i=0;sh=0;for(const[d,p]of a){const nr=d<D1,n=nr?5:1;if(i+n>NP)break;pose(p.m??=new T.Matrix4(),p.x,p.y,p.z,p.r,p.pitch,p.bank);if(nr){one(p.k,'near',p.m,p.c,0);whl(p.k,p.m,p.c,0,1,0)}else one(p.k,d<D2?'mid':'far',p.m,p.c,0);if(d<110)shade(p.k,p.m);if(d<28)detail.plate(p.k,p.m,Math.trunc(p.x*7+p.z*3)||1)}detail.savePark();parkN=sh;for(;i<NP;i++)B.setVisibleAt(i,false)},
   begin(){modes.hide();interior.group.visible=false;detail.begin();i=NP;sh=parkN;nb=0},
   car(k,x,y,z,yaw,h,l,d,sp=0,st=0,id=1,pitch=0,bank=0){pose(M,x,y,z,yaw,pitch,bank);if(k==='bus'){if(nb<4){K.bus.m.setMatrixAt(nb++,M);shade(k,M);detail.car(k,M,l,d,id)}return}const nr=d<D1*1.25,n=nr?5:1;if(i+n>NP+ND-6)return;detail.car(k,M,l,d,id);if(nr){one(k,'near',M,h,l);whl(k,M,h,l,sp,st)}else one(k,d<D2*1.3?'mid':'far',M,h,l);if(d<130)shade(k,M)},
   own(k,m,h,l,sp,st,angle=0,open={},flight=null,mode=null){
+   if(mode?.jet){
+    const angle=-1.385*mode.dive
+    m=airborne.copy(m).multiply(joint.makeTranslation(0,3.23,0))
+      .multiply(joint.makeRotationX(angle)).multiply(joint.makeTranslation(0,-3.23,0))
+   }
    const original=m,v=mode?.robot||0,r=v*v*(3-2*v)
    if(k==='rp3'){
+   if(mode)mode.night=WU.night.value
    modes.update(m,mode)
    frontBody.copy(m)
    if(v){
     // 元のグリルを胸に、後方の車体を背中へ収める。
-    const y=modes.chest.elements[13]-1.057
-    frontBody.multiply(joint.makeScale(1+.201*r,1+.047*r,1-.20*r).setPosition(modes.chest.elements[12]*r,y+.361*r,1.028*r))
-    m=pack.copy(m).multiply(joint.makeScale(1-.24*r,1-.21*r,1-.81*r).setPosition(0,y+.107*r,.688*r))
+    frontBody.multiply(modes.nose)
+    detail.frontPlate(original,modes.plate)
+    m=pack.multiplyMatrices(original,modes.body)
    }
-   one(k,'nose',frontBody,h,l)
+   if(v<.84)one(k,'nose',frontBody,h,l)
    // 波の物理座標はそのままに、水中翼の伸長時だけ車体を下げる。
    if(flight?.foil){m=lowered.copy(m);m.elements[13]-=marineDrop(flight)}
-   interior.group.visible=true;interior.group.matrix.copy(m);interior.group.matrixWorldNeedsUpdate=true;interior.steering.rotation.z=st*10.6;const sash=interior.sash;sash.matrix.makeRotationY(angle).setPosition(.797,0,-1.016).multiply(pivot);sash.matrixWorldNeedsUpdate=true;one(k,'door',swingMatrix.multiplyMatrices(m,sash.matrix),h,l)
+   interior.group.visible=v<.84;interior.group.matrix.copy(m);interior.group.matrixWorldNeedsUpdate=true;interior.steering.rotation.z=st*10.6;const sash=interior.sash;sash.matrix.makeRotationY(angle).setPosition(.797,0,-1.016).multiply(pivot);sash.matrixWorldNeedsUpdate=true;if(v<.84)one(k,'door',swingMatrix.multiplyMatrices(m,sash.matrix),h,l)
    const {left,right,gate,leaf}=interior.doors
    for(const [s,key,part] of [[-1,'left',left],[1,'right',right]]){
-    const u=open[key]||0,t=Math.min(1,u*4),v=Math.max(0,(u-.15)/.85)
-    part.matrix.makeTranslation(s*.176*t*t*(3-2*t),0,1.055*v*v*(3-2*v))
+    const u=open[key]||0,t=Math.min(1,u*4),slide=Math.max(0,(u-.15)/.85)
+    part.matrix.makeTranslation(s*.176*t*t*(3-2*t),0,1.055*slide*slide*(3-2*slide))
     if(r>0){
-     joint.copy(m).invert().multiply(original).multiply(modes.shields[key])
-     const f=part.matrix.elements,a=joint.elements
-     for(let j=0;j<16;j++)f[j]+=(a[j]-f[j])*r
-     f[12]+=s*.43*Math.sin(Math.PI*r)
+     
+     // ドア中央を支点に、引き出し→旋回→前腕へ固定。
+     const u=T.MathUtils.smoothstep(mode.robot,.19,.84),out=T.MathUtils.smoothstep(mode.robot,0,.19)*(1-T.MathUtils.smoothstep(mode.robot,.34,.84))
+     joint.copy(modes.shields[key]).multiply(hinge.makeTranslation(s*.81,1,.52)).decompose(p1,q1,s1)
+     part.matrix.premultiply(joint.copy(original).invert().multiply(m)).multiply(hinge.makeTranslation(s*.81,1,.52)).decompose(p0,q0,s0)
+     p0.lerp(p1,u);p0.x+=s*.59*out;p0.y+=.22*Math.sin(Math.PI*u)
+     modes.struts[s<0?4:5](p0,mode.robot)
+     s1.multiplyScalar(1-.97*T.MathUtils.smoothstep(v,.54,.84))
+     part.matrix.compose(p0,q0.slerp(q1,u),s0.lerp(s1,u)).multiply(hinge.makeTranslation(-s*.81,-1,-.52))
+     part.matrix.premultiply(joint.copy(m).invert().multiply(original))
     }
    }
    gate.matrix.makeRotationX(-1.78*(open.up||0)).setPosition(0,1.731,2.31).multiply(hinge.makeTranslation(0,-1.731,-2.31))
@@ -134,9 +153,21 @@ export async function fleet(url,wx,WU){
    deploy(flight);pontoons(flight)
    for(const key in interior.doors){
     const part=interior.doors[key];part.matrixWorldNeedsUpdate=true
-    one(k,key,swingMatrix.multiplyMatrices(m,part.matrix),h,l)
+    if(v<.84)one(k,key,swingMatrix.multiplyMatrices(m,part.matrix),h,l)
    }
    for(const update of interior.stays)update()
    rear.multiplyMatrices(m,gate.matrix);leafWorld.multiplyMatrices(m,leaf.matrix)
-  }if(!v)detail.car(k,m,l,0,0,true,k==='rp3'?leafWorld:m,k==='rp3'?rear:m);one(k,'near',m,h,l);whl(k,original,h,l,sp,st,retractWheels(flight),r,mode);if(!flight||flight.ground&&!flight.water)shade(k,original)},
+  }if(!v)detail.car(k,m,l,0,0,true,k==='rp3'?leafWorld:m,k==='rp3'?rear:m);if(v<.84)one(k,'near',m,h,l);whl(k,original,h,l,sp,st,retractWheels(flight),r,mode);if(!flight||flight.ground&&!flight.water){
+    if(!v)shade(k,original)
+    else{
+     const u=T.MathUtils.smoothstep(v,.21,.62)
+     if(v<.59)shade(k,joint.copy(original).multiply(hinge.makeScale(1-.99*u,1,1-.99*u).setPosition(0,0,1.03*u)))
+     if(v>.24&&!mode.jet&&!(mode.jump>0)&&sh+2<=SH.instanceMatrix.count){
+      for(const foot of modes.feet){
+       const p=T.MathUtils.smoothstep(v,.4,.66)*(1-T.MathUtils.smoothstep(foot.y,.1,.62))
+       if(p>.01)shade(k,joint.copy(original).multiply(hinge.makeScale(.32*p,1,.178*p).setPosition(foot.x,0,foot.z)))
+      }
+     }
+    }
+   }},
   end(){detail.end();K.bus.m.count=nb;K.bus.m.instanceMatrix.needsUpdate=true;K.bus.m.material.emissiveIntensity=WU.night.value*.35;for(;i<NP+ND;i++)B.setVisibleAt(i,false);SH.count=sh;SH.instanceMatrix.needsUpdate=true}}}

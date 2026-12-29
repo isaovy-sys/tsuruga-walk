@@ -62,7 +62,12 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 #menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
 @media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
 #rpDoors{width:52px;height:52px;font-size:13px;right:calc(146px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st))}
-body.rpRobot #teHb,body.rpRobot #teHeri,body.rpCamping #teHeri,body.rpCamping #gas,body.rpCamping #brk,body.rpCamping #teHb{display:none!important}
+body.rpRobot #teHb,body.rpCamping #teHeri,body.rpCamping #gas,body.rpCamping #brk,body.rpCamping #teHb{display:none!important}
+#rpFight{display:none;position:fixed;right:calc(16px + var(--sr));bottom:calc(285px + var(--sb));gap:5px}
+body.car.rpRobot:not(.wait):not(.pad) #rpFight{display:flex}
+#rpFight button{border:1px solid #fff9;border-radius:12px;background:#541629eb;font-size:13px;font-weight:700;padding:9px 8px;min-height:46px}
+#rpFight button:active{background:#b44c35}
+@media(max-height:490px){#rpFight{bottom:calc(12px + var(--sb));right:calc(298px + var(--sr))}}
 body.rpRobot #off{font-size:12px}
 #rpPanel button:disabled{opacity:.4}
 #rpDoors.ajar{background:#a04a14}
@@ -105,6 +110,7 @@ body.pad #stick,body.pad #gas,body.pad #brk,body.pad #ride,body.pad #run,body.pa
 <div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
 <div id="top" class="sign hud"><div id="road">敦賀駅前</div><div id="near"></div></div>
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
+<div class="hud" id="rpFight"><button data-move="punch">パンチ</button><button data-move="kick">キック</button><button data-move="guard">ガード</button></div>
 <button id="rpDoors" class="r hud" hidden>装備</button>
 <div id="rpPanel" class="hud" hidden>
 <button data-door="left"></button><button data-door="right"></button>

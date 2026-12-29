@@ -111,7 +111,12 @@ export function details(WU){
     tmp.makeTranslation(0,.066,-6.1-a[1]);lit.setMatrixAt(nb++,mt.multiplyMatrices(m,tmp))
    }
  };
- return {group,plate,car,resetPark(){ni=0},savePark(){base=ni},begin(){badges.visible=false;ni=base;nl=nb=0},end(){
+ function frontPlate(world,local){
+   if(ni>=350)return
+   tmp.makeRotationY(Math.PI).premultiply(local)
+   mt.multiplyMatrices(world,tmp);indices.setX(ni,0);plates.setMatrixAt(ni++,mt)
+ }
+ return {group,plate,car,frontPlate,resetPark(){ni=0},savePark(){base=ni},begin(){badges.visible=false;ni=base;nl=nb=0},end(){
     plates.count=ni;lamps.count=nl;lit.count=nb;
     plates.instanceMatrix.needsUpdate=true;indices.needsUpdate=true;
     lamps.instanceMatrix.needsUpdate=true;if(lamps.instanceColor)lamps.instanceColor.needsUpdate=true;
