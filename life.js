@@ -74,7 +74,10 @@ void walk(inout vec3 p,inout vec3 n){float ph=aw.x,on=aw.y;for(int i=0;i<2;i++){
   return true
  })
  L.plazas=plazas
- const spawn=(p,F,near)=>{p.on=false;p.plaza=null;p.cross=null;p.crossing=false;p.wait=0;p.phase=rnd()*6.28;p.walk=0;p.scale=.95+rnd()*.095;p.hold=0;const pl=plazas[pp.indexOf(p)]
+ const spawn=(p,F,near)=>{p.on=false;p.plaza=null;p.cross=null;p.crossing=false;p.wait=0;p.phase=rnd()*6.28;p.walk=0;p.scale=.924+rnd()*.148;p.hold=0;
+ p.look=((p.look??pp.indexOf(p)*11)+7)%60
+ if(!PC){const i=pp.indexOf(p),pal=i%2?CO:CM;IS[i%2].setColorAt(i>>1,new T.Color(pal[p.look%pal.length]));IS[i%2].instanceColor.needsUpdate=true}
+ const pl=plazas[pp.indexOf(p)]
  if(pl&&Math.hypot(F.x-pl[0],F.z-pl[1])<90){p.plaza=pl;p.s=rnd();p.d=rnd()<.5?1:-1;p.on=true;p.sp=1.05+rnd()*.45;p.x=undefined;p.yaw=0;return}
  if(pp.indexOf(p)%3===0&&route(p,F,near))return;for(let t=0;t<14;t++){const a=rnd()*6.283,d=(near?12:45)+rnd()*(mobile?60:ultra?130:90),x=F.x+Math.cos(a)*d,z=F.z+Math.sin(a)*d;if(rnd()>town(x,z))continue;const s=S.rg.at(x,z).filter(s=>pedestrian(s.r));if(!s.length)continue;const e=s[rnd()*s.length|0];p.r=e.r;p.k=e.k;p.d=rnd()<.5?1:-1;p.s=rnd()*e.l;p.sd=rnd()<.5?1:-1;p.sp=1.05+rnd()*.5;p.wt=0;p.on=true;p.x=undefined;return}};
  const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),one=new T.Vector3(1,1,1);L.people=pp;L.hero=(PC||await people(scene,0,U,true).catch(()=>null))?.hero;L.show=PC&&((dt,at)=>{PC.begin(dt,pp);for(let i=0;i<10;i++){const[x,y,z,a]=at(i),p=pp[i];p.on=true;p.x=x;p.z=z;M.compose(V.set(x,y,z),Q.setFromAxisAngle(Y,a),one.setScalar(1));PC.set(i,M,p,IU)}IU.instanceMatrix.needsUpdate=true;IU.visible=U.um.value>.5;PC.end()});

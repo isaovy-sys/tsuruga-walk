@@ -32,7 +32,10 @@ import {northern} from './north.js'
 import {drapeG,levelG} from './drape.js'
 import {iki,rest,yasu,mawasu} from './iki.js'
 import {forest,hide,farDepth,farShade,mark} from './trees.js'
+import {useAt} from './landuse07.js'
+import {station as daiStation,plazaRoads} from './daishoji.js'
 export async function build(D,scene,images,step){
+ plazaRoads(D)
  const S={WU,wx,hubLight:tex(cv(1024,1024),false,false)};S.snowTop={value:1500};const G=await mawasu(groundG());const M=await mawasu(materialsG());for(const k in WK){M[k]=wallMat(k);await yasu()}await matTex('mat.jpg');SKY.nit=WU.night;S.SKY=SKY;S.G=G;S.reflect=sideScene(S);S.night=[];S.signM=[];for(const k in M){if(!WK[k])S.night.push(M[k]);wx(M[k],.9,.35)}
  const h=D.h,NX=D.nx,NZ=D.nz;const H=(x,z)=>{let u=(x-X0)/10,v=(z-Z0)/10;u=Math.max(0,Math.min(NX-1.001,u));v=Math.max(0,Math.min(NZ-1.001,v));const j=u|0,i=v|0;u-=j;v-=i;const a=h[i*NX+j],b=h[i*NX+j+1],c=h[i*NX+NX+j],d=h[i*NX+NX+j+1];return(u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v))/100};S.H=H;
  const photo=(im,an=mobile?4:16)=>{const t=new T.Texture(im);t.colorSpace=T.SRGBColorSpace;t.anisotropy=an;t.flipY=false;t.needsUpdate=true;return t};const mid=photo(images.mid),ft=photo(images.far,8);
@@ -174,7 +177,26 @@ export async function build(D,scene,images,step){
  function*flush(hold){const c=cur||PERM;for(const[k,g]of c.cg){const m=k.split('|')[0],dt=k.includes('|d|');if(!g||!g.i.length||hold&&dt)continue;const q=add(g,m==='roof'?c.tile.roof:EM[m]||M[m],true);if(dt){const a=k.split('|');if(m==='trim')q.castShadow=false;c.lod.push([q,(+a[2]+.5)*100,(+a[3]+.5)*100,mobile?125:180]);q.visible=false}c.cg.set(k,null);yield}if(!hold)c.cg.clear();S.reflect.add(cur)}
  const front=shops(S,EM,gbf,obox,H,roadD);
  Object.assign(kit,{torii:q=>(S.torii||=[]).push(q),obox,roadD,pool:(x,z,r,w)=>cur.sp.push([x,z,r,w]),busy:(x,z)=>bg.at(x,z).some(e=>inP(e.p,x,z)),solid(p,top,y){const X=p.map(q=>q[0]),Z=p.map(q=>q[1]);bg.add({p,top,y,name:'',ty:5},Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z))}});const FU=fuel(S,EM),IC=mai.home?ichiba(S,EM):NONE,JN=jinja(S,EM,D),NA=S.NA=nadai({S,D,scene,H,kit,images,lin,EM,M,wx,inst:(...a)=>inst(...a)});if(!mai.home)S.roads0=S.roads.map(r=>r.p);
- function*houses(C){let cnt=0;NA?.prep(C,cur.i);for(const t of C.to||[])JN.torii(kit,...t);for(let[p0,h10,ty,cl,o,nm]of C.b){const name=nm||'';if(++cnt%6===0)yield;bsd=(cnt*37+C.b.length*11)%241+3;const p=un(p0);let y=1e9,ya=0,cx=0,cz=0,ar=0;p.forEach((q,i)=>{const t=H(q[0],q[1]);y=Math.min(y,t);ya+=t;cx+=q[0];cz+=q[1];const b=p[(i+1)%p.length];ar+=q[0]*b[1]-b[0]*q[1]});cx/=p.length;cz/=p.length;ya/=p.length;ar=Math.abs(ar/2);let ht=h10/10,top=ya+ht;y-=.25;const rc=[cl>>16&255,cl>>8&255,cl&255];if(NA?.kei(cx,cz)&&ty!==7&&ar>14){ty=8;ht=Math.min(ht,ar>250?6:4.2);top=ya+ht;if(!o||!o[5]){let L=0,an=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>L){L=l;an=Math.atan2(b[1]-a[1],b[0]-a[0])}}const c=Math.cos(an),s=Math.sin(an),U=p.map(q=>q[0]*c+q[1]*s),V=p.map(q=>-q[0]*s+q[1]*c),u0=Math.min(...U),u1=Math.max(...U),v0=Math.min(...V),v1=Math.max(...V),u=(u0+u1)/2,v=(v0+v1)/2;o=[(u*c-v*s)*10,(u*s+v*c)*10,(u1-u0)*5,(v1-v0)*5,an*1000,1]}if(o[2]*o[3]*.04*.62>ar){o=null;ht=3.4;top=ya+ht}}let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}
+ function*houses(C){let cnt=0;NA?.prep(C,cur.i);for(const t of C.to||[])JN.torii(kit,...t);for(let[p0,h10,ty,cl,o,nm]of C.b){const name=nm||'';if(mai.id==='1_-5'&&ty===7&&name==='大聖寺駅'){daiStation(kit,C);continue}if(++cnt%6===0)yield;bsd=(cnt*37+C.b.length*11)%241+3;const p=un(p0);let y=1e9,ya=0,cx=0,cz=0,ar=0;p.forEach((q,i)=>{const t=H(q[0],q[1]);y=Math.min(y,t);ya+=t;cx+=q[0];cz+=q[1];const b=p[(i+1)%p.length];ar+=q[0]*b[1]-b[0]*q[1]});cx/=p.length;cz/=p.length;ya/=p.length;ar=Math.abs(ar/2);let ht=h10/10,top=ya+ht;y-=.25;const rc=[cl>>16&255,cl>>8&255,cl&255];if(NA?.kei(cx,cz)&&ty!==7&&ar>14){ty=8;ht=Math.min(ht,ar>250?6:4.2);top=ya+ht;if(!o||!o[5]){let L=0,an=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>L){L=l;an=Math.atan2(b[1]-a[1],b[0]-a[0])}}const c=Math.cos(an),s=Math.sin(an),U=p.map(q=>q[0]*c+q[1]*s),V=p.map(q=>-q[0]*s+q[1]*c),u0=Math.min(...U),u1=Math.max(...U),v0=Math.min(...V),v1=Math.max(...V),u=(u0+u1)/2,v=(v0+v1)/2;o=[(u*c-v*s)*10,(u*s+v*c)*10,(u1-u0)*5,(v1-v0)*5,an*1000,1]}if(o[2]*o[3]*.04*.62>ar){o=null;ht=3.4;top=ya+ht}}let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1])}
+  // 建物の輪郭と地図の施設点を照合。既存の看板、専用の建物は優先する。
+  const land=mai.home&&!name?useAt[p0.slice(0,4).join()]:null
+  if(land&&land[0]<2){
+   ty=land[0]
+   if(land[1]>=1&&land[1]<=5){ht=land[1]*3+.55;top=ya+ht}
+  }
+  if(land?.[0]===5){
+   let best=null,score=Infinity
+   for(let i=0;i<p.length;i++){
+    const a=p[i],q=p[(i+1)%p.length],dx=q[0]-a[0],dz=q[1]-a[1],l=Math.hypot(dx,dz)
+    if(l<4.5)continue
+    const x=(a[0]+q[0])/2,z=(a[1]+q[1])/2,nx=dz/l,nz=-dx/l
+    const rd=roadD(x,z),d=roadD(x+nx*2,z+nz*2)
+    if(d>=rd||rd<.7||rd>30)continue
+    const s=d-(rd-d)*2-Math.min(l,10)*.12
+    if(s<score){score=s;best=['',x,z,nx,nz,l,ht,1,0]}
+   }
+   if(best){S.localDining(best[1],best[2],land[1]);C.sg.push(best)}
+  }
   let shop=-1,box2=false,cw=null;if(ty!==7&&ty!==8)for(let i=0;i<p.length;i++){const a=p[i],q=p[(i+1)%p.length],t=S.shopAt((a[0]+q[0])/2,(a[1]+q[1])/2);if(t){shop=i;box2=t[2]===2;if(ty||box2)cw=S.chainWall(C.sg,t,box2?4.35:ht);break}}let clin=false;if(ty===0&&shop>=0&&!box2&&ar>48){const a=p[shop],q=p[(shop+1)%p.length],t=S.shopAt((a[0]+q[0])/2,(a[1]+q[1])/2);if(t?.[2]===3&&!S.chainWall(C.sg,t,ht)){ty=5;o=0;clin=t[3]===14}}
   if(ty===0&&box2){ty=5;o=0;ht=4.35;top=ya+ht}if(cw&&cw[2]<ht){ht=cw[2];top=ya+ht}
   const fx=fix(cx,cz,name);if(fx&&fx[4])top=ya+fx[4];if((ty===7||ty===0)&&mine(cx,cz,ty,name))continue;
@@ -232,6 +254,7 @@ export async function build(D,scene,images,step){
   yield;
   {const sl=C.sg.filter(s=>!S.northOwn(s)&&!IC.own(s)&&Math.hypot(s[1]+44.66,s[2]-.16)>1&&s[0]!=='福井駅'&&s[0]!=='福井市グリフィス記念館'&&s[0]!=='有人窓口'&&!/USA開発|ホームセンターヤマキシ|トヨタカローラ福井|近新家具|Audi 福井|福井トヨタ 東店/.test(s[0])&&!/改札|新幹線乗換|駅自転車駐車場|鉄道警察|^JR$/.test(s[0]));S.chainOne(sl);for(const s of sl)s.pos=S.storeFront(s);for(let i=0;i<sl.length;i++){const s=sl[i];if(!s[0]&&s.pos?.lab){const c=[...s];c[0]=s.pos.lab;c.pos=s.pos;sl[i]=c}}for(let i=sl.length;i--;)if(!sl[i][0]||sl[i].pos?.own)sl.splice(i,1);for(const[x,z,u,v,n,hh]of C.ps)if(!S.northNamed(n,z))sl.push([n,x,z,u,v,0,hh,9,0]);if(sl.length){const at=signs(sl),gs=at.map(()=>new GB),bk=new GB;
   for(const s of sl){const[n,x,z,nx,nz,l,HH,k,u]=s,y=H(x,z),g=gs[s.at],uv=s.uv;const Rx=nz,Rz=-nx;const put=(cx,cy,cz,rx,rz,ox,oz,w,hh)=>{const L=[cx-rx*w/2,cz-rz*w/2],R=[cx+rx*w/2,cz+rz*w/2];g.q(g.v(L[0],cy-hh/2,L[1],ox,0,oz,uv[0],uv[1],W3),g.v(R[0],cy-hh/2,R[1],ox,0,oz,uv[2],uv[1],W3),g.v(R[0],cy+hh/2,R[1],ox,0,oz,uv[2],uv[3],W3),g.v(L[0],cy+hh/2,L[1],ox,0,oz,uv[0],uv[3],W3))};
+   if(s[9]?.h){put(x,y+s[9].h,z,Rx,Rz,nx,nz,s[9].w,.9);continue}
    if(s.pos){const q=s.pos;put(q.x,q.y,q.z,Rx,Rz,nx,nz,q.w,q.h);{const e=(q.full-q.w)/2,o=(q.w+e)/2;if(e>.06)for(const t of[-1,1]){const a=uv[0]+.002,b=uv[1]+(uv[3]-uv[1])*.1,X=q.x+Rx*o*t,Z=q.z+Rz*o*t,V=(d,h)=>g.v(X+Rx*d*e/2,q.y+h*q.h/2,Z+Rz*d*e/2,nx,0,nz,a,b,W3);g.q(V(-1,-1),V(1,-1),V(1,1),V(-1,1))}}if(k===2&&HH>13){const w=Math.min(l*.8,9);put(x+nx*.12,y+HH-1.7,z+nz*.12,Rx,Rz,nx,nz,w,w/6.1)}}
    else if(k===9){const c=lin(...[[196,40,34],[24,72,150],[236,236,232],[34,110,70],[240,180,30],[40,42,46]][(n.length*7+Math.abs(x|0))%6]),e=gbf('plain',x,z);obox(e,x,z,nx,nz,.34,.34,y-.2,y+HH-1,lin(200,202,204));obox(e,x,z,-nz,nx,4.7,.42,y+HH-2.5,y+HH,c,1);for(const s of[1,-1])put(x+nx*.23*s,y+HH-1.25,z+nz*.23*s,nz*s,-nx*s,nx*s,nz*s,4.4,1.02);blk([x-.15,z],[x+.15,z])}
    else if(k===2&&HH>13){const w=Math.min(l*.8,9);put(x+nx*.12,y+HH-1.7,z+nz*.12,Rx,Rz,nx,nz,w,w/6.1)}
@@ -258,6 +281,7 @@ export async function build(D,scene,images,step){
  let picking=false;function pics(x,z){let b=null,bd=1800;for(const t of S.tiles){const d=Math.hypot(Math.max(t.x0-x,0,x-t.x0-TS),Math.max(t.z0-z,0,z-t.z0-t.hz));t.near=d<2300;if(!t.near)tileOut(t);else if(!t.pp&&d<bd){bd=d;b=t}}if(b&&!picking){picking=true;pic(b).catch(e=>console.warn(e)).finally(()=>setTimeout(()=>picking=false,120))}}
  function open(i){const c={i,cg:new Map(),lod:[],park:[],ac:[[],[],[],[],[]],eave:[],bl:[],sp:[],grp:new T.Group(),tile:tileOf(i),logs:[[],[],[]],ok:false,d:null};c.tile.use++;S.live.set(i,c);Promise.all([fetch(`${mai.base}c/${i}.json`).then(r=>{if(!r.ok)throw Error('c'+i+' '+r.status);return r.json()}),tileIn(c.tile)]).then(([d])=>{taClean(S.ta,d);if(D.rin)yoke(S,d);c.d=mai.home?currentChunk(d,shopShape):chunk(d,shopShape,i)}).catch(e=>{console.warn(e);if(S.live.get(i)===c){S.live.delete(i);c.tile.use--;c.tile.p=c.tile.tex?c.tile.p:null}});return c}
  function*make(c){sd=1000+((c.i%CJ>=6&&c.i<12*CJ)?Math.floor(c.i/CJ)*11+c.i%CJ-6:c.i)*7919;const C=c.d;
+ if(mai.id==='1_-5'&&c.i===232)C.tr=C.tr.filter(([x,z])=>Math.hypot(x-3357,z+606)>3)
  if(mai.home&&c.i===ck(2440,-3800))C.b=C.b.filter(([p,h,t,col,o,n])=>{
   // エルパ本館の東側の庇・入口塔は本館と一体で描く
   if(n||![46,116,152].includes(h))return true

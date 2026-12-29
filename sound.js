@@ -26,6 +26,41 @@ export function sound(){let A=null,out,on=true;const N={},Z={};const now=()=>A.c
   tick(dt,t,o){if(!A||!on||A.state!=='running')return;const{F,yaw,car,C,gas,first,speed,se,we,tm,town,tree,cars,tns,bell,dinos,sig,wet}=o,rt=[Math.cos(yaw),-Math.sin(yaw)],pn=(x,z)=>{const dx=x-F.x,dz=z-F.z,d=Math.hypot(dx,dz)||1;return cl((dx*rt[0]+dz*rt[1])/d*Math.min(1,d/6),-1,1)*.85},att=(d,r)=>1/(1+(d/r)*(d/r));const mu=car?(first?.42:.7):1,day=tm<2;
    to(Z.hum.gain,(.05+town*.15)*(day?1:.6)*mu,.6);const gu=.5+.5*Math.sin(t*.23)*Math.sin(t*.61+1);to(Z.wind.gain,((se===3?.05:.02)+(we===3?.05:0))*(.4+gu)*mu,.5);to(Z.wf.frequency,300+gu*330,.5);to(Z.rain.gain,we===2?.11*mu:0,.5);to(Z.roof.gain,we===2&&car?.24:0,.4);
    Z.motor.tick(dt,o)
+   // 歩行は実際の足の位相に同期。距離と左右、車内の遮音を反映。
+   if(!car||Math.abs(C.v)<6){
+    let heard=0
+    for(const p of o.walkers||[]){
+     if(!p.on||!(p.walk>.25))continue
+     const beat=Number.isFinite(p.cy)?p.cy*2|0:p.phase/Math.PI|0
+     const change=p.heardBeat!==undefined&&p.heardBeat!==beat
+     p.heardBeat=beat
+     if(!change||heard>=2)continue
+     const d=Math.hypot(p.x-F.x,p.z-F.z)
+     if(!(d<9)||t<(X.next.pace||0))continue
+     heard++;X.next.pace=t+.095
+     const h=spot(.092*mu*att(d,3)*(1-d/9),pn(p.x,p.z))
+     burst(230,1,.87,.068,h,.85);burst(wet?2200:900+(p.scale||1)*320,1.7,.43,.053,h)
+    }
+    const q=o.door
+    if(q&&t>(X.next.shop||0)){
+     const d=Math.hypot(q.x-F.x,q.z-F.z)
+     if(d<20){
+      X.next.shop=t+2.5+rnd()*5
+      const h=spot(.085*mu*att(d,8)*(1-d/20)*(day||q.k<=2?1:.45),pn(q.x,q.z))
+      if(q.k===9){
+       burst(840,.8,.35,.56,h,.74);tone(186,'sine',.14,.16,.38,h,276);tone(340,'triangle',.14,.008,.1,h,190,.53)
+      }else{
+       const pitch=950+rnd()*630
+       burst(3700,1.8,.19,.16,h)
+       for(const delay of [0,.08+rnd()*.18]){
+        tone(pitch,'sine',.38,.002,.18,h,pitch*.985,delay)
+        tone(pitch*2.38,'sine',.17,.002,.092,h,0,delay)
+       }
+       if([1,3,6,8].includes(q.k))burst(2800,.7,.22,.83,h,.87)
+      }
+     }
+    }
+   }
    {const s=car?C.slide||0:0,w=(wet?.35:1)*(se===3?.4:1);to(Z.skid.gain,s>.1?s*.95*w*(first?.6:1):0,.05);const k=1+Math.sin(t*19)*.03+Math.min(.25,Math.hypot(C.v,C.vs||0)*.008);Z.sk.forEach((f,i)=>to(f.frequency,[880,1370,2050][i]*k,.05))}
    const nr=cars.filter(c=>c.on&&Number.isFinite(c.x)).map(c=>[Math.hypot(c.x-F.x,c.z-F.z),c]).filter(n=>n[0]<90).sort((a,b)=>a[0]-b[0]).slice(0,3)
    const used=new Set(Z.cars.map(q=>q.c))

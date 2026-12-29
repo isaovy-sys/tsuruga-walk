@@ -38,11 +38,14 @@ const contact=`
   float glow=smoothstep(mix(1.2,.36,night),mix(2.,.95,night),bright);
   gl_FragColor=vec4(clamp(c*.53,0.,1.)*glow,shade);
  }`;
+import {createLens,lensGL} from './lens.js'
 const finish=`
  varying vec2 v;uniform sampler2D image,blur,depth;
  uniform vec2 stepUV;uniform float night,wet,bloom;
+ ${lensGL}
  void main(){
   vec3 c=texture2D(image,v).rgb;
+  c=lensColor(c,v,stepUV);
   vec2 s=stepUV*2.8;
   vec4 center=texture2D(blur,v);
   vec4 a=texture2D(blur,v-s)+texture2D(blur,v+s)+texture2D(blur,v+vec2(-s.x,s.y))+texture2D(blur,v+vec2(s.x,-s.y));
@@ -70,7 +73,8 @@ export function finishing(renderer,S,high){
  if(!ok)return {paint:(scene,camera)=>renderer.render(scene,camera)};
  const max=(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)||[])[0]||0;
  let main=null,blur=null;
- const uniforms={image:{value:null},depth:{value:null},blur:{value:null},stepUV:{value:new T.Vector2()},
+ const lens=createLens(renderer);
+ const uniforms={...lens.uniforms,image:{value:null},depth:{value:null},blur:{value:null},stepUV:{value:new T.Vector2()},
   frustum:{value:new T.Vector2()},clip:{value:new T.Vector2()},night:S.WU.night,wet:S.WU.wet,bloom:{value:.06}};
  const q=new T.PlaneGeometry(2,2),view=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const pass=(fragmentShader,defines={})=>{
@@ -103,6 +107,7 @@ export function finishing(renderer,S,high){
   try{
    renderer.setRenderTarget(main);renderer.render(scene,camera);
    renderer.setRenderTarget(blur);renderer.render(depthPass,view);
+   lens.update(main.depthTexture,camera);
    renderer.setRenderTarget(null);renderer.render(screen,view)
   }finally{
    renderer.setRenderTarget(null);renderer.info.autoReset=reset

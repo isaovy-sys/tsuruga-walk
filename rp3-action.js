@@ -4,13 +4,14 @@ const pulse=(t,a,b,c,d)=>smooth((t-a)/(b-a))*(1-smooth((t-c)/(d-c)))
 export function action(m,kind){
  if(m.want!=='robot'||m.robot<1)return
  const a=m.attack
- if(a&&a.t<a.end-.15){
-  if(a.kind==='punch'&&kind==='punch')a.chain=true
+ if(a){
+  if(a.kind==='punch'&&kind==='punch')a.next=kind
+  else if(a.t>=a.end-.15)a.next=kind
   return
  }
  const side=kind==='punch'?-(m.lastArm||-1):1
  m.lastArm=side
- m.attack={kind,side,t:0,end:kind==='punch'?.68:kind==='kick'?1.07:1.2}
+ m.attack={kind,side,t:0,end:kind==='punch'?.61:kind==='kick'?1.07:1.2}
 }
 export function advance(m,dt,pad,snd){
  const a=m.attack
@@ -23,16 +24,18 @@ export function advance(m,dt,pad,snd){
  if(!a.hit&&a.t>=(a.kind==='punch'?.28:a.kind==='kick'?.46:.18)){
   a.hit=true;m.yure=a.kind==='kick'?.68:.35;pad.hit(a.kind==='kick'?4:2)
  }
- if(a.t>=a.end||a.chain&&a.t>.48){m.attack=null;if(a.chain)action(m,'punch')}
+ if(a.t>=a.end){m.attack=null;if(a.next)action(m,a.next)}
 }
 export function stance(st){
  const a=st.attack,t=a?.t||0,side=a?.side||1
  const punch=a?.kind==='punch',kick=a?.kind==='kick'
  const guard=a?.kind==='guard'?pulse(t,0,.19,.91,1.2):0
- const hit=punch?pulse(t,.134,.3,.352,.62):0,load=punch?pulse(t,0,.138,.16,.29):0
- const chamber=kick?pulse(t,.055,.32,.654,1.05):0,extend=kick?pulse(t,.295,.47,.532,.803):0
- const brace=guard||chamber||(punch?pulse(t,0,.17,.385,.674):0)
- return {side,guard,hit,load,chamber,extend,brace}
+ const hit=punch?pulse(t,.145,.28,.325,.54):0,load=punch?pulse(t,0,.138,.16,.29):0
+ const chamber=kick?pulse(t,.075,.31,.65,1.03):0,extend=kick?pulse(t,.32,.46,.525,.755):0
+ const brace=guard||chamber||(punch?pulse(t,0,.17,.37,.61):0)
+ const step=punch?pulse(t,0,.215,.37,.60):0,weight=kick?pulse(t,0,.22,.79,1.065):0
+ const block=guard*pulse(t,.105,.18,.2,.38)
+ return {step,weight,block,side,guard,hit,load,chamber,extend,brace}
 }
 export function optics(head){
  // 光源とビームは頭部のローカル軸に固定。影用の追加描画はしない。

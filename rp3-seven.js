@@ -93,6 +93,32 @@ export function seven(root,rig,geos){
  const platePos=new V(),plateQ=new T.Quaternion(),plateScale=new V(),baseQ=new T.Quaternion()
  const unit=new V(1,1,1)
  const swing=new M()
+ // 原型の開いた脚を基準に、接地点から膝を前方へ解く。
+ const axis=new V(),pole=new V(),thigh=new V(),shin=new V(),bind=new V()
+ const q=new T.Quaternion(),lower=q.clone(),soleQ=q.clone()
+ function plant(hip,knee,foot,s,x,y,z,pitch,w,yaw=.413,blade=0){
+  const l=knee.position.length()*K,r=foot.position.length()*K
+  axis.set(x,y,z).sub(hip.position)
+  // 蹴り抜きは膝を逆に折らず、伸び切る直前だけ滑らかに減速する。
+  const limit=l+r-.0001,dist=axis.length()
+  const d=blade&&dist>limit-.20?limit-Math.max(0,limit+.20-dist)**2/.8:Math.min(limit,dist)
+  const h=(l*l-r*r+d*d)/(2*d)
+  axis.normalize()
+  pole.set(0,0,-1).addScaledVector(axis,axis.z).normalize()
+  if(blade){
+   bind.set(-s*.78,1,-.5)
+   bind.addScaledVector(axis,-axis.dot(bind)).normalize()
+   pole.lerp(bind,blade).normalize()
+  }
+  thigh.copy(axis).multiplyScalar(h).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-h*h)))
+  shin.copy(axis).multiplyScalar(d).sub(thigh)
+  q.setFromUnitVectors(bind.copy(knee.position).normalize(),thigh.normalize())
+  lower.setFromUnitVectors(bind.copy(foot.position).normalize(),shin.normalize())
+  soleQ.setFromEuler(new T.Euler(pitch,s*yaw,-s*blade*1.20,'YXZ'))
+  hip.quaternion.slerp(q,w)
+  knee.quaternion.slerp(q.invert().multiply(lower),w)
+  foot.quaternion.slerp(lower.invert().multiply(soleQ),w)
+ }
 
  return (v,st)=>{
   const u=(a,b)=>smooth(v,a,b),a=stance(st),t=st.t||0,air=!!st.jet
@@ -101,27 +127,57 @@ export function seven(root,rig,geos){
   const jump=st.jump||0,breath=.015*Math.sin(t*1.65)*lock*(1-mv)
   const recoil=Math.sin(PI*u(.825,.97))*(1-u(.902,.97))
   const fold=1-stand,slide=u(.07,.7),carried=u(.54,.765)
-  const waistY=.69+2.63*stand-settle-mv*(.18+.085*Math.cos(2*ph))-.13*a.guard
-  waist.position.set(0,waistY,1.15*fold);waist.scale.setScalar(K*(.14+.86*u(.15,.69)))
-  torso.position.set(0,.76+2.56*rise-settle+breath-.13*a.guard-mv*(.18+.085*Math.cos(2*ph)),.16*(1-rise))
+  const length=4.6+4.6*run,contact=(2.4+.2*run)/length
+  const clock=(st.phase||0)-.01,cycle=2*PI*(clock-contact*.5)
+  // 回し蹴りは膝を外へ上げ、腰を先行させて足先を振り抜く。
+  const kt=st.attack?.t||0
+  const sweep=smooth(kt,.30,.60)
+  const pivot=a.weight*(.36+1.59*sweep)*(1-smooth(kt,.68,1.03))
+  const angle=1.16-2.32*smooth(kt,.32,.60)+1.82*smooth(kt,.61,.88)
+  const drive=.16*a.load-.19*a.step-.29*a.hit+.12*a.block+.105*a.extend
+  const shift=a.side*(.13*a.load-.17*a.hit-.88*a.weight)-mv*(.04+.005*run)*Math.cos(cycle)
+  const sink=.17*a.step+.09*a.load+.13*a.weight-.075*a.extend+.14*a.guard+.07*a.block+mv*(.295+.035*run+(.034+.119*run)*Math.cos(2*cycle))
+  const waistY=.69+2.63*stand-settle-sink-.13*a.guard
+  waist.position.set(shift,waistY,drive+1.15*fold);waist.scale.setScalar(K*(.14+.86*u(.15,.69)))
+  waist.rotation.y=a.side*(.23*a.hit-.15*a.load+pivot)
+  torso.position.set(shift,.76+2.56*rise-settle+breath-.13*a.guard-sink,drive+.16*(1-rise))
   torso.scale.setScalar(K*(.25+.75*u(.06,.64)))
-  torso.rotation.set(-.29*run*mv-.107*a.hit+.14*a.chamber,-.18*Math.cos(ph)*mv+a.side*(.36*a.hit-.26*a.load),-.18*(st.turn||0)*mv,'YXZ')
+  torso.rotation.set(-mix(.105,.29,run)*mv-.07*a.hit+.04*a.extend-.075*a.guard,-(.17-.035*run)*Math.sin(cycle)*mv+a.side*(.38*a.hit-.19*a.load+pivot+.15*a.guard),-.18*(st.turn||0)*mv+a.side*(.03*a.hit+1.02*a.extend),'YXZ')
   chest.scale.setScalar(1.03*u(.19,.53)-.03*u(.53,.64))
   chest.rotation.x=-.058*recoil
   chest.position.z=-.039*recoil
   neck.scale.setScalar(u(.48,.83));head.scale.setScalar(u(.53,.88))
-  head.rotation.set(.72*(1-u(.62,.94))-.064*recoil+.03*Math.sin(2*ph)*mv,-.4*torso.rotation.y-.18*(st.turn||0),0)
+  head.rotation.set(.72*(1-u(.62,.94))-.064*recoil+(.075*(1-run)+.03*Math.sin(2*ph))*mv,-(.4+.45*a.brace)*torso.rotation.y-.18*(st.turn||0),-.32*a.side*a.extend)
   lamps(smooth(st.night||0,.22,.62)*u(.89,1));jets(st)
   for(const {s,wing,shoulder,arm,elbow,hand,shield,hip,knee,foot} of sides){
-   const beat=ph+(s<0?0:PI),sw=Math.cos(beat)*mv,stride=sw*mix(.37,.92,run)
+   const beat=ph+(s<0?0:PI),sw=s*Math.sin(cycle)*mv,stride=sw*mix(.47,.92,run)
    const active=s===a.side,hit=active?a.hit:0,draw=active?a.load:0,kick=active?a.chamber:0,extend=active?a.extend:0
    wing.scale.setScalar(u(.21,.72));wing.rotation.set(-1.48*(1-u(.28,.74)),s*.56*(1-u(.35,.82)),s*.2*Math.sin(PI*u(.33,.81)))
    shoulder.position.x=s*(1.93+.46*Math.sin(PI*slide))
    shoulder.scale.setScalar(.08+.92*u(.08,.54));shoulder.rotation.y=s*.87*(1-u(.11,.59))
    arm.scale.setScalar(.24+.76*u(.16,.71))
-   arm.rotation.set(-stride+.47*a.brace+.91*hit-.92*draw-.52*jump,s*(.71*a.guard+.17*hit),s*(.62*Math.sin(PI*u(.11,.81))-.35*a.guard+.083*a.brace),'YXZ')
-   elbow.rotation.x=1.93*(1-u(.31,.81))+mv*(.21+.84*run)+1.39*a.brace-1.49*hit+.34*draw+.44*a.guard
+   arm.rotation.set(-stride+.47*a.brace+1.17*hit-.85*draw-.63*kick+.18*a.guard+(active?0:.37*a.load-.27*a.hit+.28*a.chamber)-.52*jump,s*(.72*a.guard+.085*hit+.25*kick),s*(.62*Math.sin(PI*u(.11,.81))-.35*a.guard+.083*a.brace+.36*kick),'YXZ')
+   elbow.rotation.x=1.93*(1-u(.31,.81))+mv*(.32+.73*run)+1.27*a.brace-1.38*hit+.23*draw+.16*a.guard-.47*kick
    hand.scale.setScalar(u(.4,.77));hand.rotation.x=-.59*(1-u(.55,.8))
+   hand.rotation.y=0
+   if(a.step&&!air){
+    const thrust=active?a.hit:a.load*.68,back=active?a.load:a.hit
+    arm.rotation.set(.32*a.brace-.91*back,0,s*.045*a.brace,'YXZ')
+    elbow.rotation.x=mix(1.12*a.brace+.24*back,-.57,thrust)
+    // 肘の初期曲げを相殺し、胸の回転にかかわらず正面を狙う。
+    if(thrust){
+     bind.copy(hand.position).applyQuaternion(elbow.quaternion).add(elbow.position).normalize()
+     axis.set(-s*.23,-.04,-1).normalize().applyQuaternion(q.copy(torso.quaternion).invert())
+     lower.setFromEuler(new T.Euler(1.59,0,0))
+     q.setFromUnitVectors(bind.applyQuaternion(lower),axis).multiply(lower)
+     arm.quaternion.slerp(q,thrust)
+     hand.rotation.y=s*.83*thrust
+    }
+   }
+   if(a.weight&&!air){
+    arm.rotation.set(.41*a.weight-.79*kick,.49*s*a.weight,s*(.22*a.weight+.29*kick),'YXZ')
+    elbow.rotation.x=1.1*a.weight
+   }
    shield.scale.setScalar(u(.29,.74));shield.rotation.x=.55*(1-u(.22,.76))
    const lift=Math.max(0,Math.sin(beat))*mv
    hip.position.set(s*(.49+.331*stand),waistY,1.16*fold+.022)
@@ -130,11 +186,31 @@ export function seven(root,rig,geos){
    const L1=1.18,L2=1.586,reach=stride,dy=Math.max(.53,waistY-.556-lift*(.43+.62*run))
    const d=Math.min(L1+L2,Math.hypot(dy,reach))
    const bent=Math.acos(T.MathUtils.clamp((d*d-L1*L1-L2*L2)/(2*L1*L2),-1,1))
+   hip.quaternion.identity();knee.quaternion.identity();foot.quaternion.identity()
    hip.rotation.x=fold*.95+stand*(Math.atan2(reach,dy)+Math.atan2(L2*Math.sin(bent),L1+L2*Math.cos(bent)))+1.39*kick+.35*jump
    knee.rotation.x=-1.94*fold-stand*bent-1.24*kick+1.19*extend-.51*jump
    foot.rotation.x=-hip.rotation.x-knee.rotation.x-.19*lift+.2*extend
    foot.scale.setScalar(.26+.74*u(.19,.515))
    hip.rotation.z=0
+   if(mv>0){
+    const time=clock+(s>0?.5:0),p=time-Math.floor(time)
+    const f=Math.max(0,(p-contact)/(1-contact)),arc=Math.sin(PI*f)
+    const z=length*(p-contact*.5-smooth(f))-(.13+.42*run)*arc*Math.sin(2*PI*f)
+    const pitch=arc*(f-.62)*(.95+run)
+    hip.position.x+=shift-s*.36*mv
+    plant(hip,knee,foot,s,s*(.50-.135*run+.025*arc),.555+arc*(.40+.76*run),(.045-.045*run)+z,pitch,mv*(1-Math.max(kick,extend,jump)))
+   }
+   // 踏み込みの後は足を固定し、骨盤だけを打撃方向へ送る。
+   const combat=Math.max(a.step,a.weight,a.guard)
+   if(combat&&!air){
+    hip.position.x+=shift+s*.821*(Math.cos(pivot)-1);hip.position.z+=drive-s*a.side*.821*Math.sin(pivot)
+    const lead=active?0:a.step,raise=lead*(1-lead)
+    const radius=1.1+2.56*extend
+    const fx=s*mix(1.42-.35*lead-.36*a.guard,radius*Math.sin(angle),kick)
+    const fy=.555+.55*raise+1.85*kick+3.12*extend
+    const fz=.25-1.02*lead-.46*a.guard*(active?-1:1)-kick*(.25+radius*Math.cos(angle))
+    plant(hip,knee,foot,s,fx,fy,fz,.82*extend-.16*kick,smooth(combat,0,.7),.31*lead+.45*kick-angle*kick+.14*a.guard-(active?0:.69*a.weight),kick)
+   }
    if(air){
     const dive=st.dive||0
     arm.rotation.set(-.24-.19*dive,0,s*(.41-.3*dive));elbow.rotation.x=.13-.08*dive

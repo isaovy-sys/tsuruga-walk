@@ -32,6 +32,32 @@ export async function stores({S,H,EM,obox,gbf,lin,roadD,inB,wx}){
  for(const q of L)if(q[3]===1&&![0,1,2,4,5].includes(q[2]))q[3]=3;
  for(const[x,z,K,f,u]of L){const k=x+','+z;(by.get(k)||by.set(k,new Map()).get(k)).set(u,[K,f]);const c=Math.floor(x/2)*9999+Math.floor(z/2);(at.get(c)||at.set(c,[]).get(c)).push([x,z,f,K])}
  // 壁の真ん中の点から、そこが店かどうか（1 店舗兼住宅、2 平屋の店、0 ビルの店）
+ // 近くの店の音源を探す。店名、座標はゲーム内の地図だけで扱う。
+ const sounds=new Map()
+ for(const [x,z,k] of L)if(k<=10){
+  const key=Math.floor(x/32)*10000+Math.floor(z/32)
+  if(!sounds.has(key))sounds.set(key,[])
+  sounds.get(key).push({x,z,k})
+ }
+ S.localDining=(x,z,K)=>{
+  const key=x+','+z;if(by.has(key))return
+  by.set(key,new Map([[0,[K,0]]]))
+  const c=Math.floor(x/2)*9999+Math.floor(z/2)
+  if(!at.has(c))at.set(c,[])
+  at.get(c).push([x,z,0,K])
+  const cell=Math.floor(x/32)*10000+Math.floor(z/32)
+  if(!sounds.has(cell))sounds.set(cell,[])
+  sounds.get(cell).push({x,z,k:K})
+ }
+ S.nearDoor=(x,z)=>{
+  let best=null,min=23
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)
+   for(const q of sounds.get((Math.floor(x/32)+i)*10000+Math.floor(z/32)+j)||[]){
+    const d=Math.hypot(q.x-x,q.z-z)
+    if(d<min){best=q;min=d}
+   }
+  return best
+ }
  S.shopAt=(x,z)=>{const i=Math.floor(x/2),j=Math.floor(z/2);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of at.get((i+a)*9999+j+b)||[])if(Math.abs(q[0]-x)<.3&&Math.abs(q[1]-z)<.3)return q;return null};
  // ---- 絵：1種類 1024×256（左半分が窓、右半分が入口）。幅3m×高さ2.6mとして描く
  const q=mobile?.75:1,c=cv(2048*q,2560*q),g0=c.getContext('2d');let g=g0,s0=11;g.scale(q,q);const r=()=>(s0=s0*16807%2147483647)/2147483647;

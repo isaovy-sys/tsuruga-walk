@@ -222,7 +222,10 @@ function lean(c,dt){const d=Math.hypot(c.x-cam.position.x,c.z-cam.position.z);if
 const motsu=d=>({...d,keys:Object.keys(key).filter(k=>key[k]),lock:!!document.pointerLockElement,pit:P.pit,cpit:cy.pit,cidle:cy.idle,cv:P.car?C.v:0,cst:P.car?C.st:0,ban:C.ban,tt});
 // 画面を読み直す（裏で用意された町の番地 ?ura=… は外す）
 // アプリでは入れ物ごと読み直す。中の画面だけを読み直すと、その時触れていた指の番号が「使用中」のまま残り、次から「押した」が届かなくなる
-const yomi=()=>window.fukuiNaka?window.fukuiNaka.yomi():location.search?location.replace(location.pathname):location.reload();let leaving=false;async function tobu(id,d){if(leaving)return;leaving=true;const v=$('move');if(TN?.has(id)){// 裏で用意した町があれば、そちらへ渡す
+const yomi=()=>window.fukuiNaka?window.fukuiNaka.yomi():location.search?location.replace(location.pathname):location.reload();let leaving=false;async function tobu(id,d){if(leaving)return;leaving=true;const v=$('move');if(d.keep&&TN&&!TN.has(id)&&window.fukuiPC){
+  open=true;utsuru(d.place||'となりの町',id,'となりの地図を準備しています')
+  try{await TN.prepare(id,d)}catch(e){console.warn('地図の準備',e)}
+ }if(TN?.has(id)){// 裏で用意した町があれば、そちらへ渡す
   // 用意ができていれば、むこうの支度が済むまでこちらで走り続ける。最後に ura.last で今の場所と速さを渡す
   const hop=motsu({...d,m:id}),dx=d.x-(P.car?C.x:P.x),dz=d.z-(P.car?C.z:P.z);ura.at=d.keep?[id,dx,dz]:null;ura.hop=hop;if(!TN.ready(id)||!d.keep){SV?.stop?.();open=true;utsuru(d.place||'となりの町',id,'用意を待っています')}if(await TN.go(id,hop))return}
  SV?.stop?.();open=true;utsuru(d.place||'となりの町',id,'向かっています');sessionStorage.setItem('fukui-tobu',JSON.stringify({...d,m:id}));// 裏で用意された画面は、番地に ?ura=… が付いている。そのまま読み直すと、また裏の用意になって表に戻れず固まる
@@ -334,11 +337,11 @@ const updateDoors=doorControls(P,C,()=>busy0()||AN?.on||!!SK?.st.haya,kind=>{
   let ok=!m.v;if(m.v)for(const[a,k]of[[0,1],[.5,.8],[-.5,.8],[1,.5],[-1,.5]]){const d=m.v*dt*k,x=C.x-d*Math.sin(C.yaw+a),z=C.z-d*Math.cos(C.yaw+a);if(kabe(x,z))continue;C.x=P.x=x;C.z=P.z=z;ok=true;if(k<1)m.v*=1-dt*(1-k)*4;break}
   if(!ok){if(go>5){pad.hit(go);snd.robot('collision',cl(go/12,.45,1))}m.v=0}
   C.y+=(S.floor(C.x,C.z,C.y)-C.y)*Math.min(1,dt*18)
-  // 歩幅：歩き3.7m、走り9.2m（左右2歩ぶん）。足が地面をすべらない
-  m.run=(m.run||0)+(sm01((go-4.6)/5)-(m.run||0))*Math.min(1,dt*5);const p0=m.phase||0;m.phase=p0+m.v*dt/(3.7+5.5*m.run);if(!go&&m.move<.02)m.phase=0
+  // 歩幅：歩き4.6m、走り9.2m（左右2歩ぶん）。足が地面をすべらない
+  m.run=(m.run||0)+(sm01((go-4.6)/5)-(m.run||0))*Math.min(1,dt*5);const p0=m.phase||0;m.phase=p0+m.v*dt/(4.6+4.6*m.run);if(!go&&m.move<.02)m.phase=0
   m.move+=(Math.min(1,go/1.6)-m.move)*Math.min(1,dt*(go?7:5))
   // 着地：重い足音、ゆれ、土けむり
-  if(ok&&go>1&&Math.floor(p0*2+.98)!==Math.floor(m.phase*2+.98)){const s=Math.floor(m.phase*2+.98)%2?-1:1,c=Math.cos(C.yaw),n=Math.sin(C.yaw),k=.35+.65*m.run,u=s*.6,w=-1.2*k;m.yure=k;snd.robot('foot',.55+.45*k,s*.26);pad.hit(2+4*k);SK?.kemuri(C.x+u*c+w*n,C.y+.05,C.z-u*n+w*c,k,[-n*m.v,-c*m.v])}
+  if(ok&&go>1&&Math.floor(p0*2+.98)!==Math.floor(m.phase*2+.98)){const s=Math.floor(Math.max(p0,m.phase)*2+.98)%2?-1:1,c=Math.cos(C.yaw),n=Math.sin(C.yaw),k=.35+.65*m.run,u=s*(.50-.135*m.run),w=(m.back?1:-1)*(1.2+.1*m.run)+.045*(1-m.run);m.yure=k;snd.robot('foot',.55+.45*k,s*.26);pad.hit(2+4*k);SK?.kemuri(C.x+u*c+w*n,C.y+.05,C.z-u*n+w*c,k,[-n*m.v,-c*m.v])}
   m.yure=Math.max(0,(m.yure||0)-dt*4.5)
   C.pit=C.rol=C.ban=C.st=C.throttle=0;C.reverseInput=0
   cy.idle+=dt;if(go>.5&&cy.idle>-.55)cy.yaw+=Math.atan2(Math.sin(C.yaw-cy.yaw),Math.cos(C.yaw-cy.yaw))*Math.min(1,dt*(2.2+m.run*1.6))
@@ -380,6 +383,8 @@ const sndT=(a,b,c)=>{try{snd.tick(a,b,c)}catch(e){console.warn('音',e)}};let ea
    }
    ears.rough=edge>.8?1:road?.c>=5?.5:road?.c>=3?.23:.08
    ears.deck=edge<.35&&!!road?.b
+   ears.door=S.nearDoor?.(F.x,F.z)
+   ears.walkers=L?.people
   }
   const sp=Math.hypot(P.x-lp[0],P.z-lp[1])/Math.max(dt,.001);lp=[P.x,P.z];sndT(dt,t,{...ears,F,yaw:P.car?cy.yaw:P.yaw,car:P.car&&noru().seated,C,gas:C.throttle,motorVolume:drive.motorVolume,first,speed:sp>12?0:sp,se,we,tm,cars:tc,tns:TNS,bell:L.bell,dinos:S.dinos,wet:S.WU.wet.value>.5,snow:S.WU.snow.value})}
 function lod(){const F=P.car?C:P;S.lodAll(F.x,F.z);const l=[];for(const c of S.live.values())if(c.ok)l.push(...c.park);l.push(...S.taxi);CAR.park(l,F.x,F.z)}

@@ -124,13 +124,16 @@ const downF=`varying vec2 v;uniform sampler2D src;uniform vec2 px;uniform float 
   c+=(g(vec2(-2.,-2.))+g(vec2(2.,-2.))+g(vec2(-2.,2.))+g(vec2(2.)))*.03125+(g(vec2(-2.,0.))+g(vec2(2.,0.))+g(vec2(0.,-2.))+g(vec2(0.,2.)))*.0625;gl_FragColor=vec4(c,1.);}`
 const upF=`varying vec2 v;uniform sampler2D src;uniform vec2 px;uniform float gain;
  void main(){vec3 c=textureLod(src,v,0.).rgb*4.;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i%2==0?-1.:1.);c+=textureLod(src,v+o*px,0.).rgb+2.*textureLod(src,v+(i<2?vec2(o.y,0.):vec2(0.,o.y))*px,0.).rgb;}gl_FragColor=vec4(c/16.*gain,1.);}`
+import {createLens,lensGL} from './lens.js'
 const endF=`varying vec2 v;uniform sampler2D image,ao,glow,depth;uniform vec2 px;uniform vec3 sunC;uniform float night,bloom,seed;
+ ${lensGL}
  void main(){
   vec3 c=textureLod(image,v,0.).rgb;vec4 a=textureLod(ao,v,0.);
   // 輪郭を太らせずに細部だけ鮮明にする
   vec3 n=textureLod(image,v+vec2(0.,px.y),0.).rgb,s=textureLod(image,v-vec2(0.,px.y),0.).rgb,e=textureLod(image,v+vec2(px.x,0.),0.).rgb,w=textureLod(image,v-vec2(px.x,0.),0.).rgb;
   vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w)));
   c=clamp(c+(c*4.-n-s-e-w)*.16,lo,hi);
+  c=lensColor(c,v,px);
   float solid=step(textureLod(depth,v,0.).x,.999995),lum=dot(c,vec3(.25,.63,.12));
   // 明るい面ほど光が回りこむので陰を浅くする
   vec3 alb=clamp(c*1.1,0.,.8),k=vec3(a.r);k=max(k,((k*(2.04*alb-.33)+(-4.8*alb+.64))*k+(2.76*alb+.69))*k);
@@ -139,7 +142,11 @@ const endF=`varying vec2 v;uniform sampler2D image,ao,glow,depth;uniform vec2 px
   c+=textureLod(glow,v,0.).rgb*bloom;
   float shadow=1.-smoothstep(.028,.24,lum);
   c*=mix(vec3(1.024,1.006,.994),vec3(.962,1.01,1.056),shadow);
-  c=mix(vec3(lum),c,1.+.05*night);
+  // 中間調を整え、日陰の黒つぶれと強い青かぶりを抑える
+  c=max(c,vec3(0.));
+  c+=.009*shadow*solid*clamp(c*60.,0.,1.);
+  c*=mix(vec3(1.025,1.012,1.),vec3(1.045,1.01,.968),shadow);
+  c=mix(vec3(dot(c,vec3(.22,.7,.08))),c,1.035+.02*night);
   float r=dot(v-.5,v-.5);c*=1.-.3*r*r-.08*r;
   gl_FragColor=vec4(max(vec3(0.),c-.0015),1.);
   #include <tonemapping_fragment>
@@ -152,13 +159,14 @@ export function highend(renderer,scene,sun){
  let S=null,on=false,frame=0,was=new T.Vector3(),W=0,H=0,main=null,half=[],chain=[],air=0
  const gl=renderer.getContext(),max=Math.min(4,(gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)||[0])[0])
  const view=new T.OrthographicCamera(-1,1,1,-1,0,1),plane=new T.PlaneGeometry(2,2),stage=new T.Scene(),quad=new T.Mesh(plane);quad.frustumCulled=false;stage.add(quad)
+ const lens=createLens(renderer)
  const U={depth:{value:null},frustum:{value:new T.Vector2()},clip:{value:new T.Vector2()}}
  const mk=(fragmentShader,u)=>new T.ShaderMaterial({vertexShader:vert,fragmentShader,uniforms:u,depthTest:false,depthWrite:false})
  const V=x=>({value:x}),v2=()=>V(new T.Vector2())
  const M={ao:mk(aoF,{...U,px:v2()}),blur:mk(blurF,{src:V(null),dir:v2()}),
   shaft:mk(shaftF,{...U,px:v2(),ao:V(null),sunMap:V(null),sunVP:V(new T.Matrix4()),world:V(new T.Matrix4()),sunV:V(new T.Vector3()),air:V(0)}),
   down:mk(downF,{src:V(null),px:v2(),first:V(0),night:V(0)}),up:mk(upF,{src:V(null),px:v2(),gain:V(1)}),
-  end:mk(endF,{image:V(null),ao:V(null),glow:V(null),depth:U.depth,px:v2(),sunC:V(new T.Color()),night:V(0),bloom:V(.05),seed:V(0)})}
+  end:mk(endF,{...lens.uniforms,image:V(null),ao:V(null),glow:V(null),depth:U.depth,px:v2(),sunC:V(new T.Color()),night:V(0),bloom:V(.05),seed:V(0)})}
  M.up.blending=T.AdditiveBlending;M.up.transparent=true
  const pass=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(stage,view)}
  const rt=(w,h)=>new T.WebGLRenderTarget(Math.max(2,w),Math.max(2,h),{type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
@@ -205,6 +213,7 @@ export function highend(renderer,scene,sun){
     for(let i=chain.length-1;i>0;i--){M.up.uniforms.src.value=chain[i].texture;M.up.uniforms.px.value.set(1/chain[i].width,1/chain[i].height);M.up.uniforms.gain.value=.85;pass(M.up,chain[i-1])}
     renderer.autoClear=auto
     const f=M.end.uniforms;f.image.value=main.texture;f.ao.value=half[1].texture;f.glow.value=chain[0].texture;f.night.value=night;f.bloom.value=.045+night*.13+wet*.02;f.sunC.value.copy(sun.color).multiplyScalar(sun.intensity);f.seed.value=(f.seed.value+5.588)%64
+    lens.update(main.depthTexture,camera)
     pass(M.end,null)
    }finally{renderer.setRenderTarget(null);renderer.info.autoReset=reset}
   }}

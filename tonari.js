@@ -16,6 +16,15 @@ export function tonari({mai,ura,on,q,state,pct}){
    const x=s.p?s.p>0?-1380:3380:cl(f.x+f.vx*t,-1380,3380),z=s.k?s.k>0?-4380:780:cl(f.z+f.vz*t,-4380,780);return{id:s.id,x:Math.round(x),z:Math.round(z),d:Math.round(d-cl(v,-30,60)*20)}}).sort((a,b)=>a.d-b.d)
   pc.tonari('near',{l,q:q(),se:f.se,we:f.we,tm:f.tm,n:f.n||0})}
  const api={get tsukuri(){return !!naka&&Object.values(st).some(v=>v<100)},has:id=>st[id]!==undefined,ready:id=>st[id]>=100,
+  // 斜めに境界を越す場合も、裏画面を読み直さず同じ引き渡し処理を使う。
+  async prepare(id,d){
+   if(naka||!mai.list.has(id)||st[id]!==undefined)return
+   const info={l:[{id,x:Math.round(d.x),z:Math.round(d.z),d:0}],q:q(),se:d.se,we:d.we,tm:d.tm,n:0}
+   for(let i=0;i<30&&st[id]===undefined;i++){
+    if(i%5===0)await pc.tonari('near',info)
+    await new Promise(r=>setTimeout(r,80))
+   }
+  },
   go:(id,hop)=>pc.tonari('go',{id,hop}),
   done(){clearInterval(up);pc.tonari('ready')},bad(e){clearInterval(up);pc.tonari('bad',String(e))},get side(){return side.map(s=>[s.n,s.id,st[s.id]])}}
  let up=0
