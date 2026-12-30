@@ -32,10 +32,10 @@ export function engines(torso,sides){
   nozzle(torso,s*.69,-.51,1.098,.216,2.68,'back',s)
  }
  return state=>{
-  const on=!!state.jet
+  const on=!!state.jet||!!state.boost&&state.thrust>0
   for(const {p,fire,core,glow,r,len,kind,s} of pack){
-   p.visible=on;if(!on)continue
-   const boost=state.thrust,air=state.dive
+   p.visible=on&&(!state.boost||kind!=='palm');if(!p.visible)continue
+   const boost=state.thrust,air=state.dive||0
    const flicker=1+.063*Math.sin(state.t*43+s*1.87)+.043*Math.cos(state.t*62)
    const length=len*(.53+.62*boost)*flicker*(kind==='foot'?Math.min(1,state.clearance/2.7):1)
    p.rotation.x=kind==='back'?-.32*(1-air):kind==='palm'?.24:0

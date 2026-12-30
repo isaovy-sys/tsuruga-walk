@@ -32,7 +32,7 @@ button{font:inherit;color:#fff;border:0;cursor:pointer;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:#ffffffde;box-shadow:0 2px 8px #0006}
 .car #stick::before,.car #stick::after{content:"";position:absolute;top:50%;margin-top:-8px;border:8px solid transparent}.car #stick::before{left:2px;border-right-color:#fff}.car #stick::after{right:2px;border-left-color:#fff}
 #spd{position:fixed;left:calc(24px + var(--sl));width:132px;bottom:calc(164px + var(--sb));text-align:center;text-shadow:0 1px 5px #000a;pointer-events:none;font-variant-numeric:tabular-nums}#spd b{font-size:38px;line-height:1}#spd span{font-size:13px}
-#msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:max-content;max-width:86vw;padding:11px 20px;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#msg b{display:block;font-size:20px}#msg.on{opacity:1}body.car #msg,body.fly #msg{top:calc(10px + var(--st));padding:4px 12px;background:none;border-color:transparent;outline:0;box-shadow:none;font-size:13px;text-shadow:0 1px 3px #000,0 0 7px #000c}body.car #msg b,body.fly #msg b{font-size:17px}@media(orientation:portrait){body.car #msg,body.fly #msg{top:calc(176px + var(--st))}}body.car #msg.chi,body.fly #msg.chi{top:auto;bottom:calc(6px + var(--sb));padding:0;font-size:12px;max-width:none;white-space:nowrap;opacity:0}body #msg.chi.on.on{opacity:.92}body.car #msg.chi b,body.fly #msg.chi b{display:inline;font-size:13px;margin-right:9px}body.pc #msg.chi,body.pad #msg.chi{bottom:46px!important}@media(orientation:portrait){body.car #msg.chi,body.fly #msg.chi{bottom:calc(2px + var(--sb))}}body.mizu #gas,body.mizu #brk{display:block!important}body.pad.mizu #gas,body.pad.mizu #brk,body.pc.mizu #gas,body.pc.mizu #brk,body.wait.mizu #gas,body.wait.mizu #brk{display:none!important}
+#msg{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:max-content;max-width:86vw;padding:11px 20px;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#msg b{display:block;font-size:20px}#msg.on{opacity:1}body.car #msg,body.fly #msg{top:calc(10px + var(--st));padding:4px 12px;background:none;border-color:transparent;outline:0;box-shadow:none;font-size:13px;text-shadow:0 1px 3px #000,0 0 7px #000c}body.car #msg b,body.fly #msg b{font-size:17px}@media(orientation:portrait){body.car #msg,body.fly #msg{top:calc(86px + min(var(--mm,116px),46vh) + var(--st))}}body.car #msg.chi,body.fly #msg.chi{top:auto;bottom:calc(6px + var(--sb));padding:0;font-size:12px;max-width:none;white-space:nowrap;opacity:0}body #msg.chi.on.on{opacity:.92}body.car #msg.chi b,body.fly #msg.chi b{display:inline;font-size:13px;margin-right:9px}body.pc #msg.chi,body.pad #msg.chi{bottom:46px!important}@media(orientation:portrait){body.car #msg.chi,body.fly #msg.chi{bottom:calc(2px + var(--sb))}}body.mizu #gas,body.mizu #brk{display:block!important}body.pad.mizu #gas,body.pad.mizu #brk,body.pc.mizu #gas,body.pc.mizu #brk,body.wait.mizu #gas,body.wait.mizu #brk{display:none!important}
 #menu{position:fixed;inset:0;background:#0b2a5cf5;padding:calc(14px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));overflow-y:auto;touch-action:pan-y;display:none}#menu.on{display:block}
 #menu>div{max-width:760px;margin:auto}#menu header{display:flex;justify-content:space-between;align-items:center;gap:12px}#menu h1{font-size:23px;margin:0}
 #close{background:#fff;color:var(--b2);border-radius:8px;padding:0 18px;min-height:46px;font-weight:700}
@@ -62,13 +62,22 @@ details{font-size:13px;margin-top:8px}summary{cursor:pointer;min-height:44px;dis
 #menu header{position:sticky;top:0;background:#0b2a5c;z-index:2;padding:5px 0}
 @media(orientation:landscape){#guide{max-width:25vw;padding:5px 7px;gap:4px}#turn{font-size:22px}#action{font-size:14px}#goal{font-size:11px}}
 #rpDoors{width:52px;height:52px;font-size:13px;right:calc(146px + var(--sr));top:calc(26px + min(var(--mm,116px),46vh) + var(--st))}
+#rpCamp{grid-column:1/-1}
+#rpBoost,body.car.rpRobot #gas,body.car.rpRobot #brk{display:none!important}
+body.car.rpRobot:not(.wait):not(.pad) #rpBoost{display:block!important;right:calc(23px + var(--sr));bottom:calc(23px + var(--sb));width:102px;height:94px;border:2px solid #8febff;background:linear-gradient(#12577eed,#102e53f5);font-size:15px;font-weight:700;line-height:1.35;touch-action:none}
+#rpBoost:disabled{opacity:.52}
+#rpBoost:active{box-shadow:inset 0 0 24px #66eaff}
 body.rpRobot #teHb,body.rpCamping #teHeri,body.rpCamping #gas,body.rpCamping #brk,body.rpCamping #teHb{display:none!important}
-#rpFight{display:none;position:fixed;right:calc(16px + var(--sr));bottom:calc(285px + var(--sb));gap:5px}
+#rpFight{display:none}
 body.car.rpRobot:not(.wait):not(.pad) #rpFight{display:flex}
-#rpFight button{border:1px solid #fff9;border-radius:12px;background:#541629eb;font-size:13px;font-weight:700;padding:9px 8px;min-height:46px}
+#rpFight button{position:fixed;border:2px solid #fff9;border-radius:50%;background:#541629eb;font-size:13px;font-weight:700;padding:0;width:66px;height:66px;right:calc(138px + var(--sr));bottom:calc(22px + var(--sb))}#rpFight [data-move=kick]{bottom:calc(98px + var(--sb))}#rpFight [data-move=guard]{right:calc(40px + var(--sr));bottom:calc(128px + var(--sb))}
 #rpFight button:active{background:#b44c35}
-@media(max-height:490px){#rpFight{bottom:calc(12px + var(--sb));right:calc(298px + var(--sr))}}
-body.rpRobot #off{font-size:12px}
+body.rpRobot #stick::before,body.rpRobot #stick::after{display:none}
+body.rpRobot #stick{background:linear-gradient(0deg,#18263490,#37536c99)}
+body.rpRobot #knob::before,body.rpRobot #knob::after{content:"";position:absolute;left:50%;margin-left:-7px;border:7px solid transparent}
+body.rpRobot #knob::before{bottom:100%;border-bottom-color:white}
+body.rpRobot #knob::after{top:100%;border-top-color:white}
+#padHelp table{border-collapse:collapse;margin:6px 0;width:100%;font-size:12px}#padHelp th,#padHelp td{border:1px solid #ffffff2e;padding:4px 5px;text-align:center;font-weight:500}#padHelp th{white-space:nowrap;font-weight:700}
 #rpPanel button:disabled{opacity:.4}
 #rpDoors.ajar{background:#a04a14}
 #rpPanel{position:fixed;z-index:7;top:50%;transform:translateY(-50%);right:calc(12px + var(--sr));padding:8px;background:#0c2037f2;border-radius:13px;display:grid;gap:5px;grid-template-columns:1fr 1fr;width:min(320px,93vw)}
@@ -110,12 +119,13 @@ body.pad #stick,body.pad #gas,body.pad #brk,body.pad #ride,body.pad #run,body.pa
 <div id="guide" class="sign hud" hidden><span id="turn"></span><div><b id="action"></b><span id="goal"></span></div></div>
 <div id="top" class="sign hud"><div id="road">敦賀駅前</div><div id="near"></div></div>
 <button id="map" class="hud" aria-label="地図と行き先を開く"><canvas width="232" height="232"></canvas></button>
+<button class="hud r" id="rpBoost" aria-label="ジャンプ">ジャンプ</button>
 <div class="hud" id="rpFight"><button data-move="punch">パンチ</button><button data-move="kick">キック</button><button data-move="guard">ガード</button></div>
 <button id="rpDoors" class="r hud" hidden>装備</button>
 <div id="rpPanel" class="hud" hidden>
 <button data-door="left"></button><button data-door="right"></button>
 <button data-door="side"></button><button data-door="up"></button>
-<button id="rpCamp">キャンプ</button><button id="rpBot">ロボット</button>
+<button id="rpCamp">キャンプ</button>
 <button id="rpClose">全部閉じる</button><button>戻る</button>
 </div>
 <button id="gear" class="r hud" aria-label="設定">設定</button>

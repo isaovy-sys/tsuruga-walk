@@ -157,5 +157,5 @@ export async function people(scene,count,U,only=false){
    for(const track of l.soles)contact(track,h,p,M)
    if(U.um.value>.5){W.set(h.hand[0]-.13,h.hand[1]-1.38,h.hand[2]+.12);M.multiply(new T.Matrix4().makeTranslation(W.x,W.y,W.z));IU.setMatrixAt(i,M)}
   },
-  end(){shade.instanceMatrix.needsUpdate=true;for(const l of L){if(l.hero)continue;l.I.count=l.n;l.I.visible=l.n>0;l.gaze.needsUpdate=l.I.instanceMatrix.needsUpdate=l.it.needsUpdate=true}},L}
+  end(){shade.instanceMatrix.needsUpdate=true;for(const l of L){if(l.hero)continue;l.I.count=l.n;l.I.visible=l.n>0;l.ia.needsUpdate=l.gaze.needsUpdate=l.I.instanceMatrix.needsUpdate=l.it.needsUpdate=true}},L}
 }

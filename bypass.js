@@ -120,7 +120,8 @@ export function markings(r,start,end,gl,gb,H,near,rg,blocked){
    if(branch?.[2]&&Math.abs(s-branch[0])<19)line(h,.085);
    if(!join||(!branch[2]||Math.abs(s-branch[0])>=19)&&s%4<2)line(h,join?.14:.082);
    line(-h,.088);
-   if(r.l>1&&s%10<5)line(0,.075);
+   if(r.l>1)for(let k=1;k<r.l;k++)if(s%10<5||join&&k===1)line(r.w*(k/r.l-.5),.075);
+   if(join&&s%8<2&&h>2.9){const c=[.86,.85,.77];gl.q(V(gl,t,h-.2,.08,c),V(gl,t,h-.42,.08,c),V(gl,e,h-.94,.08,c),V(gl,e,h-.72,.08,c))}
    if(!r.b&&r.l>1){
     const o=-r.w/2-.29,px=X+v*o,pz=Z-u*o;
     if(rg.at(px,pz).some(q=>q.r!==r&&!q.r.eight&&near(q,px,pz)[0]<q.r.w/2+2))continue;

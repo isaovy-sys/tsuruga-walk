@@ -123,7 +123,7 @@ export function seven(root,rig,geos){
  return (v,st)=>{
   const u=(a,b)=>smooth(v,a,b),a=stance(st),t=st.t||0,air=!!st.jet
   const rise=u(.115,.86),stand=u(.18,.86),lock=u(.81,1)
-  const settle=.105*Math.sin(PI*lock),mv=air?0:(st.move||0)*lock,run=st.run||0,ph=2*PI*(st.phase||0)
+  const settle=.105*Math.sin(PI*lock),mv=air?0:(st.move||0)*lock*(1-(st.jump||0)),run=st.run||0,ph=2*PI*(st.phase||0)
   const jump=st.jump||0,breath=.015*Math.sin(t*1.65)*lock*(1-mv)
   const recoil=Math.sin(PI*u(.825,.97))*(1-u(.902,.97))
   const fold=1-stand,slide=u(.07,.7),carried=u(.54,.765)
@@ -136,7 +136,7 @@ export function seven(root,rig,geos){
   const angle=1.16-2.32*smooth(kt,.32,.60)+1.82*smooth(kt,.61,.88)
   const drive=.16*a.load-.19*a.step-.29*a.hit+.12*a.block+.105*a.extend
   const shift=a.side*(.13*a.load-.17*a.hit-.88*a.weight)-mv*(.04+.005*run)*Math.cos(cycle)
-  const sink=.17*a.step+.09*a.load+.13*a.weight-.075*a.extend+.14*a.guard+.07*a.block+mv*(.295+.035*run+(.034+.119*run)*Math.cos(2*cycle))
+  const sink=(st.squat||0)*.42+.17*a.step+.09*a.load+.13*a.weight-.075*a.extend+.14*a.guard+.07*a.block+mv*(.295+.035*run+(.034+.119*run)*Math.cos(2*cycle))
   const waistY=.69+2.63*stand-settle-sink-.13*a.guard
   waist.position.set(shift,waistY,drive+1.15*fold);waist.scale.setScalar(K*(.14+.86*u(.15,.69)))
   waist.rotation.y=a.side*(.23*a.hit-.15*a.load+pivot)
@@ -212,10 +212,10 @@ export function seven(root,rig,geos){
     plant(hip,knee,foot,s,fx,fy,fz,.82*extend-.16*kick,smooth(combat,0,.7),.31*lead+.45*kick-angle*kick+.14*a.guard-(active?0:.69*a.weight),kick)
    }
    if(air){
-    const dive=st.dive||0
-    arm.rotation.set(-.24-.19*dive,0,s*(.41-.3*dive));elbow.rotation.x=.13-.08*dive
-    hip.rotation.x=.15*s*(1-dive)+.076;hip.rotation.z=s*(.097-.052*dive)
-    knee.rotation.x=-.23*(1-dive)-.026;foot.rotation.x=-hip.rotation.x-knee.rotation.x
+    const dive=st.dive||0,leap=st.leap||0
+    arm.rotation.set(-.24-.19*dive-.34*leap,0,s*(.41-.3*dive));elbow.rotation.x=.13-.08*dive
+    hip.rotation.x=.15*s*(1-dive)+.076+leap*(.43+.21*s);hip.rotation.z=s*(.097-.052*dive)
+    knee.rotation.x=-.23*(1-dive)-.026-leap*(.71+.17*s);foot.rotation.x=-hip.rotation.x-knee.rotation.x
    }
   }
   resolve()

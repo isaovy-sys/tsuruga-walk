@@ -135,12 +135,13 @@ export function riverside(S,kit,inst,wx){
    const g=gbf('plain',x,z)
    obox(g,x,z,u,v,1.7,r.w*.72,Math.min(H(x,z),y)-1,h-.72,lin(156,151,141),1)
    obox(g,x,z,u,v,2.3,r.w-.25,h-.77,h+.06,lin(186,185,176),1)
+   for(const s of [-1,1]){const o=s*r.w*.32;obox(g,x-v*o,z+u*o,u,v,1.45,.54,h-.05,h+.28,lin(70,74,77),1)}
    obox(g,x,z,u,v,1.81,r.w*.74,y-.4,y+.25,lin(94,95,84),1)
   }
  }
  let seed=47
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const pos=[],col=[],ms=[],cl=[]
+ const pos=[],col=[],ms=[],cl=[],stones=[],shades=[]
  for(let i=0;i<32;i++){
   const a=rand()*6.28,h=.26+rand()*.52,x=rand()-.5,z=rand()-.5
   pos.push(x,0,z,x+.035,0,z+.043,x+.24*Math.cos(a),h,z+.24*Math.sin(a))
@@ -155,6 +156,15 @@ export function riverside(S,kit,inst,wx){
   const j=(i+1)%w.p.length,u=w.p[j][0]-x,v=w.p[j][1]-z,l=Math.hypot(u,v)
   for(let s=2;s<l-2;s+=5+rand()*9){
    if(rand()<.22)continue
+   const t0=s/l,y=w.levels[i]*(1-t0)+w.levels[j]*t0
+   for(let k=0;k<6;k++){
+    const t=(s+rand()*2-1)/l,d=rand()*.52,a=x+u*t-v/l*d,b=z+v*t+u/l*d
+    const h=Math.max(y+.04,H(a,b))
+    if(h-y>1.8)continue
+    const r=.12+rand()*.24
+    stones.push(new T.Matrix4().makeRotationY(rand()*6).scale(new T.Vector3(r,r*.62,r*.85)).setPosition(a,h+.05,b))
+    shades.push(new T.Color().setHSL(.09,.07,.37+rand()*.32))
+   }
    for(let k=0;k<8;k++){
     const t=(s+rand()*3-1.5)/l,d=rand()*.75
     const a=x+u*t-v/l*d,b=z+v*t+u/l*d,h=Math.max(H(a,b),w.levels[i]*(1-t)+w.levels[j]*t)
@@ -163,5 +173,6 @@ export function riverside(S,kit,inst,wx){
    }
   }
  })
+ if(stones.length)inst(new T.IcosahedronGeometry(1,0),wx(new T.MeshStandardMaterial({roughness:.95}),.65,.6),stones,shades,false,95,160)
  inst(g,wx(new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}),.65,.42),ms,cl,false,115,260)
 }

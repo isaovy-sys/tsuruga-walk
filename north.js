@@ -6,7 +6,7 @@ const baseBrands=[
  ['Lpa','#004677','#fff','LOVELY PARTNER'],['APITA','#f6f1e8','#bd1f32','アピタ大和田店'],
  ['MARUHAN','#b3162c','#fff','マルハン福井大和田店　1F'],
  ['Lpa＋','#173b5c','#fff','エルパプラス'],['福井新聞社','#f8f8f2','#11436f','FUKUI SHIMBUN'],
- ['FBC','#f6f8fa','#1569a2','福井放送'],['ニトリ','#009b9e','#fff','NITORI'],
+ ['FBC','#e4e6e2','#00844b',''],['ニトリ','#009b9e','#fff','NITORI'],
  ['ドン・キホーテ','#ffdc14','#1d1611','福井大和田店'],['YAMADA','#fff','#d7242c','ヤマダデンキ'],
  ['STARBUCKS','#113a2d','#fff','COFFEE'],['HOTEL ROUTE INN','#086d59','#fff','福井大和田'],
  ['入口','#006c76','#fff','ENTRANCE'],['P　駐車場','#124885','#fff','PARKING'],
@@ -49,6 +49,7 @@ export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk})
   const x=i%4*512,y=(i>>2)*128
   g.save();g.translate(x,y);g.fillStyle=bg;g.fillRect(0,0,512,128)
   g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='900 '+(sub?76:82)+'px "Yu Gothic",sans-serif'
+  if(i===7)g.font='italic 1000 132px Arial'
   g.fillText(label,i===0?300:256,sub?51:66,i===0?374:478)
   if(sub){g.font='bold 23px sans-serif';g.fillText(sub,256,104,466)}
   if(i===0)for(let [a,b,k]of [[52,36,'#f59d17'],[36,68,'#80bd1f'],[76,72,'#f3d414'],[51,98,'#159dd0']]){
@@ -215,7 +216,128 @@ export function northern({S,H,EM,roadD,near,D},{gbf,lin,quad,obox,wall,cap,blk})
    for(let j=0;j<4;j++)B(a-1.1+j*.72,1.38,.64,.62,.88,1.09,[lin(180,64,28),lin(73,128,40),lin(218,146,33)][j%3])
   }
  }
+ // 大和田・新聞社。建物の各棟と車寄せは地図上の独立した外周を使用。
+ const anchor=(p,x,z)=>Math.hypot(p[0][0]-x,p[0][1]-z)<.18
+ const concrete=lin(208,211,206),sash=lin(89,107,116),spandrel=lin(62,83,96)
+ function wing(p,y,ya,h,mode){
+  const floors=Math.max(1,Math.round(h/4.1))
+  cap(p,ya+h,'plain',grey)
+  p.forEach((a,i)=>{
+   const b=p[(i+1)%p.length],w=Math.hypot(a[0]-b[0],a[1]-b[1]),f=edge(a,b,ya)
+   if(w<.15)return
+   const glass=mode==='tower'||mode==='lobby'||mode==='studio'&&i===12
+   const core=mode==='core'||w<3
+   wall(core?'pan':glass?'gls':mode==='plant'?'wall':'rib',a,b,y-.5,ya+h,glass?lin(180,205,218):concrete,{fl:floors})
+   f.B(0,.03,w,.32,h-.18,h+.38,concrete)
+   if(w<3)return
+   if(glass&&!core){
+    for(let k=1;k<floors;k++)f.B(0,.085,w,.19,h*k/floors-.42,h*k/floors+.14,spandrel)
+    const n=Math.ceil(w/3.15)
+    for(let j=0;j<=n;j++)f.B(w*(j/n-.5),.14,.091,.17,.02,h-.18,sash)
+    f.B(0,.12,w,.31,.01,.39,grey)
+   }else if(mode==='plant'||core){
+    for(let j=-w/2+3.6;j<w/2;j+=3.6)f.B(j,.04,.065,.13,.2,h-.22,grey)
+    f.B(0,.09,w,.22,.03,1.12,grey)
+   }
+  })
+ }
+ S.pressCanopy=(p,y)=>{
+  if(!anchor(p,2382.3,-4039.5))return false
+  cap(p,y+4.6,'plain',concrete)
+  cap([...p].reverse(),y+4.27,'plain',dark)
+  p.forEach((a,i)=>{
+   const b=p[(i+1)%p.length],l=Math.hypot(a[0]-b[0],a[1]-b[1]),f=edge(a,b,y)
+   f.B(0,0,l+.08,.23,4.26,4.63,white)
+   f.B(0,-.34,l,.12,4.2,4.27,light,'strip')
+   if(i>=7&&i<=10){
+    const count=Math.max(1,Math.round(l/7))
+    for(let j=0;j<count;j++){
+     const t=l*((j+.5)/count-.5)
+     f.B(t,-.72,.22,.22,-.55,4.31,grey)
+     f.B(t,-2.04,.16,3.42,4.09,4.29,concrete)
+     blk(f.p(t-.11,-.72),f.p(t+.11,-.72))
+    }
+   }
+  })
+  return true
+ }
+ function press(p,y,ya,h){
+  if(anchor(p,2419.3,-4065.6)&&p.length===10){
+   // 正面の高層棟と北側の広い制作棟。境の折点を補間。
+   const join=[2402.1,-4065.6]
+   const tower=[p[0],p[1],p[2],p[3],join]
+   wing(tower,y,ya,h,'tower')
+   wing([join,...p.slice(5),p[0]],y,ya,Math.min(h,16.6),'plant')
+   const face=edge(p[1],p[2],ya)
+   face.B(0,.26,41.1,.72,h-4.25,h+.37,concrete)
+   face.sign(6,0,.67,15.2,h-3.66,3.13)
+   face.door(5,10,6,4.23,2.05)
+   face.B(0,-11,23,9,h,h+2.5,grey)
+   for(let j=-9;j<=9;j+=3)face.B(j,-6.38,2.55,.34,h+.3,h+2.2,sash)
+   return true
+  }
+  const mode=anchor(p,2419.3,-4065.6)?'core':anchor(p,2419,-4057.5)?'lobby':anchor(p,2445.4,-4030)?'lobby':anchor(p,2378.1,-4066.3)?'wing':anchor(p,2403.5,-4111.9)?'plant':null
+  if(!mode)return false
+  wing(p,y,ya,h,mode)
+  if(anchor(p,2445.4,-4030))edge(p.at(-1),p[0],ya).door(0,9,6,4.15,2.2)
+  return true
+ }
+ function studio(p,y,ya,h){
+  const tower=anchor(p,2258.9,-3932.7),lobby=anchor(p,2212.2,-3958.6)
+  if(!tower&&!lobby&&!anchor(p,2291.2,-3941.7)&&!anchor(p,2221.4,-3958.7))return false
+  const tile=lin(221,224,222),high=ya+h
+  cap(p,high,'plain',grey)
+  p.forEach((a,i)=>{
+   const b=p[(i+1)%p.length],w=Math.hypot(a[0]-b[0],a[1]-b[1]),f=edge(a,b,ya)
+   const floors=Math.max(1,Math.round(h/3.9))
+   wall(w<4?'pan':'rib',a,b,y-.38,high,tile,{fl:floors})
+   f.B(0,.03,w,.32,h-.05,h+.45,tile)
+   if(w<4)return
+   for(let j=1;j<floors;j++)f.B(0,.05,w,.14,j*h/floors-.09,j*h/floors+.04,grey)
+   f.B(0,.07,w,.22,.02,.42,grey)
+  })
+  if(lobby){
+   const f=edge(p[6],p[7],ya)
+   f.B(0,.13,16.4,.45,-.35,5.45,dark)
+   f.glass(0,15.9,.04,5.22,.4,1)
+   f.B(0,3.3,14.8,6.8,4.18,4.65,tile)
+   f.B(0,6.7,14.86,.13,4.16,4.32,sash)
+   for(let s of [-1,1]){
+    for(let d of [1.03,6.03])f.B(6.65*s,d,.47,.47,-.48,4.2,concrete)
+    f.B(1.05*s,.55,.085,.1,0,3.4,grey)
+    f.B(.19*s,.64,.04,.13,.78,1.6,white)
+    f.B(10.2*s,1.33,5.3,1.6,-.3,.34,concrete)
+    f.B(10.2*s,1.33,5.15,1.45,.33,.97,lin(55,95,51),'hedge')
+   }
+   f.B(0,.51,5.65,.16,3.36,3.52,grey)
+  }
+  if(tower){
+   const f=edge(p[14],p[15],ya)
+   f.B(0,.16,26,.49,h-3.71,h+.42,tile)
+   f.F(6,.43,12.4,h-3.55,h+.29,uv[7],'northern')
+   const mast=frame(2265.1,-3936,0,1,ya),red=lin(195,57,34)
+   mast.B(0,0,7.2,7.2,h,h+1.85,grey)
+   for(let j=0;j<8;j++){
+    const bot=h+1.85+j*2.7,r=2.08-j*.16,col=(j>>1)%2?red:white
+    for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
+     const side=frame(2265.1,-3936,u,v,ya)
+     side.B(-r,r,.18,.18,bot-.16,bot+2.78,col)
+     side.B(0,r,2*r+.24,.19,bot-.05,bot+.12,col)
+     for(const dir of [-1,1]){
+      const diag=(s,t,k)=>{const [x,z]=side.p(s*dir+k,r);return [x,ya+bot+t,z]}
+      const q=[diag(-r,0,-.084),diag(-r,0,.084),diag(r,2.7,.084),diag(r,2.7,-.084)]
+      quad(gbf('plain',2265,-3936),q,col,[[0,0],[1,0],[1,1],[0,1]])
+     }
+    }
+   }
+   mast.B(0,0,1.93,1.93,h+23.36,h+23.62,red)
+   for(let i=0;i<4;i++)mast.B(0,0,.37-i*.06,.37-i*.06,h+23.6+i*1.8,h+25.4+i*1.8,i%2?red:white)
+  }
+  return true
+ }
  S.northBuilding=(name,p,y,ya,top)=>{
+  if(studio(p,y,ya,top-ya))return true
+  if(press(p,y,ya,top-ya))return true
   const id=names[name]
   if(!Number.isInteger(id)||p[0][1]>-2900)return false
   if(id>=71||id===11){shop(id,p,y,ya,top);return true}

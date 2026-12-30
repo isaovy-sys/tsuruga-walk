@@ -45,7 +45,7 @@ const ROOMPC=`vec3 room(vec3 o,vec3 v,vec3 R,vec3 id,float kd){vec3 t3=vec3((v.x
 `;
 // 窓ガラス面：q=ガラスの位置(m)、o=窓の範囲、np=枚数、kd 0住まい 1事務所 2店
 const GLASS=`
-vec3 roomLit(vec3 id,float pr){float h=hs(id+11.);return h<pr?mix(vec3(1.,.74,.42),vec3(1.,.93,.80),hs(id+3.))*(.55+.75*hs(id+8.)):vec3(0.);}
+vec3 roomLit(vec3 id,float pr){float h=hs(id+11.);return h<pr?mix(vec3(1.,.60,.26),vec3(.91,.95,1.),smoothstep(.38,.95,hs(id+3.)))*(.41+.99*hs(id+8.)):vec3(0.);}
 void glass(vec2 q,vec4 o,float np,float bar,float kd,vec3 v,vec3 d,vec3 N,vec3 Tn,float pw,vec3 id,vec3 fc,float RW,float RH,float shd,float f0,float pr,inout vec3 col,float cov){
  float W=(o.z-o.x)/np,x=(q.x-o.x)/W,i=floor(x),e=min(fract(x),1.-fract(x))*W,sw=kd>.5?.03:.038;float m=1.-clamp((e-sw)/pw+.5,0.,1.);float ey=min(q.y-o.y,o.w-q.y);m=max(m,1.-clamp((ey-sw*1.25)/pw+.5,0.,1.));if(bar>0.)m=max(m,ln(q.y,o.y+bar,.022,pw));
  vec3 g=vec3(0.),cu=vec3(0.);float a=0.,lod=smoothstep(.16,.06,pw);vec3 lt=roomLit(id,pr);float h=hs(id);
@@ -108,7 +108,7 @@ void facade(inout vec3 col){vec3 sN=normalize(vWn),N=sN,Tn=normalize(vec3(sN.z,0
  ${lay==='shop'?`if(p.y>2.72&&p.y<3.42){float s=hs(vec3(sd0,floor(bay/2.),6.));vec3 k=s<.2?vec3(.42,.03,.03):s<.38?vec3(.03,.09,.25):s<.55?vec3(.75,.74,.7):s<.7?vec3(.05,.17,.09):s<.85?vec3(.09,.08,.08):vec3(.65,.33,.05);float e=bx(p.y,2.74,3.40,pw);wc=mix(wc,k*(.9+.1*tx.r),e);fE+=k*nit*.35*e;fR=mix(fR,.4,e);}`:''}
  col=wc;fE+=vec3(0.);
  vec3 fc=${hs2||lay==='apt'?'hs(vec3(sd0,4.,2.))<.45?vec3(.62,.62,.60):hs(vec3(sd0,4.,3.))<.5?vec3(.045,.04,.038):vec3(.30,.30,.30)':lay==='shop'?'vec3(.20,.20,.21)':'hs(vec3(sd0,4.,2.))<.5?vec3(.33,.34,.35):vec3(.07,.07,.075)'};
- float f0=${F0.toFixed(3)},pr=${PR.toFixed(2)};
+ float f0=${F0.toFixed(3)},pr=${Math.min(.94,PR*(hs2||key==='apt'?1.22:key==='mix'||key==='shop'?1.13:1)).toFixed(2)};
  if(K<.5)return;
  if(K<5.){float cov=bx2(p,O,pw);
   // 枠の出っぱり・上の戸袋

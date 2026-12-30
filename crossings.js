@@ -1,5 +1,6 @@
 // 信号の状態は灯器・車・歩行者で共有。1つの交差点の中では同じ時計を参照する。
 import * as T from 'three';
+import {mai} from './mai.js';
 import {merge,box,cyl,paint} from './models.js';
 import {mobile,cv,tex} from './tex.js';
 const V=T.Vector3,Y=new V(0,1,0),tau=Math.PI*2;
@@ -82,6 +83,12 @@ function lenses(S,scene,N){
  return {o,a};
 }
 export function*installSignals(S,D,scene){
+ // 既存の信号と位置が一致する地図上の交差点名。重なり区間は共通の全域座標。
+ for(const q of D.jct)if(!q[2]){
+  const x=q[0]+mai.ox,z=q[1]+mai.oz
+  if(x===-34153&&z===65622)q[2]='堤'
+  if(x===-40160&&z===64306)q[2]='遠敷第２'
+ }
  const Grid=S.rg.constructor;
  const primary=new Map(),titles=[...new Set(D.jct.map(q=>q[2]).filter(Boolean))];
  const boards=boardAtlas(titles),bg=new T.BufferGeometry(),bp=[],bu=[],bi=[],bn=[];
