@@ -42,10 +42,7 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
  const disc=new T.Mesh(new T.CircleGeometry(5.05,72).rotateX(-Math.PI/2),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{k:{value:0},a:{value:0},l:{value:1}},vertexShader:'varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 q;uniform float k,a,l;void main(){float r=length(q),t=atan(q.y,q.x)+a;float s=pow(.5+.5*cos(t*4.),6.);float v=(.10+.22*s)*smoothstep(.3,.8,r)*smoothstep(5.05,4.95,r);float e=smoothstep(4.55,4.62,r)*smoothstep(4.8,4.72,r);gl_FragColor=vec4(mix(vec3(.05,.055,.06),vec3(.5,.06,.05),e*.7)*l,v*k);}'}));disc.position.y=-.06;rot.add(disc)
  // 点滅灯
  const lamp=(c,x,y,z)=>{const m=new T.MeshBasicMaterial({color:c});const q=add(new T.SphereGeometry(.045,10,8),m,x,y,z);q.castShadow=false;q.base=new T.Color(c);return q},LR=lamp(0xff2010,-1.19,2.06,5.62),LG=lamp(0x10ff40,1.19,2.06,5.62),LW=lamp(0xffffff,0,3.62,8.5),LB=lamp(0xff1808,0,.42,.6)
- // 音：羽根が空気を切る音と、タービンの高い音
- let Z=null;const audio=()=>{const A=snd.ctx,out=snd.out;if(!A||!out)return null;if(Z)return Z;const g=A.createGain();g.gain.value=0;g.connect(out);const n=A.createBuffer(1,A.sampleRate*2,A.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.05*(Math.random()*2-1))/1.05;d[i]=l*4}for(let i=0;i<3000;i++)d[i]=d[i]*(i/3000)+d[d.length-3000+i]*(1-i/3000);const src=()=>{const s=A.createBufferSource();s.buffer=n;s.loop=true;s.loopEnd=2-3000/A.sampleRate;s.start();return s}
-  const f1=A.createBiquadFilter();f1.type='lowpass';f1.frequency.value=210;f1.Q.value=1.1;const chop=A.createGain();chop.gain.value=.25;src().connect(f1);f1.connect(chop);chop.connect(g);const k=A.createOscillator(),kg=A.createGain(),sh=A.createWaveShaper(),cv=new Float32Array(257);for(let i=0;i<257;i++){const x=i/128-1;cv[i]=Math.max(0,x)**2.4}sh.curve=cv;k.frequency.value=2;kg.gain.value=1.7;k.connect(sh);sh.connect(kg);kg.connect(chop.gain);k.start()
-  const f2=A.createBiquadFilter();f2.type='bandpass';f2.frequency.value=900;f2.Q.value=.6;const air=A.createGain();air.gain.value=.22;src().connect(f2);f2.connect(air);air.connect(g);const w=A.createOscillator(),wg=A.createGain();w.type='sine';w.frequency.value=600;wg.gain.value=.012;w.connect(wg);wg.connect(g);w.start();const w2=A.createOscillator(),wg2=A.createGain();w2.type='triangle';w2.frequency.value=300;wg2.gain.value=.010;w2.connect(wg2);wg2.connect(g);w2.start();return Z={g,k,f1,f2,w,w2,air}}
+ // 音：羽根・ジェット・水の上の録音は sound.js の tobu が鳴らす
  let I=null // 今のコマの入力（道をさがす時に使う）
  // 道路へ降りる：止まらずに道の向きへ合わせて滑り降り、着いた所から車で走る
  const michiE=(near)=>{const k=near?0:1.1,r=I?.road?.(st.x+st.vx*k,st.z+st.vz*k);if(!r||r.d>(near?14:320))return false;const g=st.vx*r.u+st.vz*r.v,h=-Math.sin(st.yaw)*r.u-Math.cos(st.yaw)*r.v,s=r.o||(Math.abs(g)>2?g:h)>=0?1:-1;Object.assign(st,{ori:{u:r.u*s,v:r.v*s,x:r.x,z:r.z,o:r.lane,r:r.r},oriT:0,nose:!!near,land:true,to:null,umi:0});return true}
@@ -121,18 +118,18 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
   umi,michi,ocean,kawaE:(x,z)=>kawaC(x,z,1.3),kemuri:(x,y,z,k,v)=>MZ.dust(x,y,z,k,v),
   // 走りながらの変形。車のまま走って、羽根が回りきったら飛び立つ
   hashiri(yuku){if(st.haya>0){st.haya=-1;st.yuku=null;say('取り消しました');return}Object.assign(st,{haya:1,rp3:true,yuku:yuku||null,foil:0,water:false,ground:true,folding:false,said:0});if(!st.deploy)st.rpm=st.a=0},
-  stop(nokosu){st.fromRobot=null;MZ.stop();st.ori=null;st.land=false;st.nobo=0;st.haya=st.gear=st.keep=st.umi=st.foil=0;st.yuku=null;if(!nokosu)st.rig=st.float=0;st.water=false;st.rp3=st.folding=false;st.deploy=st.rpm=0;if(Z)Z.g.gain.setTargetAtTime(0,snd.ctx.currentTime,.08);st.on=false;st.park=false;G.visible=false},
+  stop(nokosu){st.fromRobot=null;MZ.stop();st.ori=null;st.land=false;st.nobo=0;st.haya=st.gear=st.keep=st.umi=st.foil=0;st.yuku=null;if(!nokosu)st.rig=st.float=0;st.water=false;st.rp3=st.folding=false;st.deploy=st.rpm=0;snd.tobu(null);st.on=false;st.park=false;G.visible=false},
   save:()=>({fly:1,jet:!!st.fromRobot&&!st.water,water:st.water,boatSpeed:st.boatSpeed,foil:st.foil,rp3:st.rp3,fy:+st.y.toFixed(2),fw:+st.yaw.toFixed(3),vx:+st.vx.toFixed(2),vz:+st.vz.toFixed(2)}),
   tick(dt,i){I=i;S.ndt=dt;st.t+=dt;if(!st.on)MZ.tick();if(!st.on&&i.car&&(st.haya||st.rig>0)){// 車で走っている間の変形：羽根を開く・しまう、水の足をしまう
     st.float=0;st.ground=true;st.rig=Math.max(0,(st.rig||0)-dt/1.38)
     if(st.haya>0){if(st.deploy<1)st.deploy=Math.min(1,st.deploy+dt/2.1);else st.rpm=Math.min(1,st.rpm+dt*.95)}
     else if(st.haya<0){st.rpm=Math.max(0,st.rpm-dt*1.1);if(!st.rpm){st.a+=(Math.round(st.a/(Math.PI/2))*Math.PI/2-st.a)*Math.min(1,dt*9);st.deploy=Math.max(0,st.deploy-dt/2.1);if(!st.deploy)st.haya=0}}
     if(st.rpm)st.a=(st.a+st.rpm*31*dt)%(Math.PI*2)
-    const q=st.haya||Z?audio():null;if(q){const t=snd.ctx.currentTime;q.g.gain.setTargetAtTime(st.haya?st.rpm*.6:0,t,.12);q.k.frequency.setTargetAtTime(1.5+st.rpm*19.5,t,.15);q.w.frequency.setTargetAtTime(500+st.rpm*2300,t,.2);q.w2.frequency.setTargetAtTime(200+st.rpm*760,t,.2)}
+    if(snd.ctx&&st.haya)snd.tobu({hane:st.rpm})
     if(st.haya>0&&st.rpm>=1){const c=i.car;if(S.H(c.x,c.z)-c.y>2.2||roof(c.x,c.z)>c.y+1&&S.inB(c.x,c.z)){if(!st.said){st.said=1;say('上がふさがっています','空の見える所へ出ると飛び立ちます')}}else i.tobu()}
     return}
    if(!st.on){// 降りた後も、羽根はゆっくり止まる
-    if(st.park){st.rpm=Math.max(0,st.rpm-dt*.12);st.a=((st.a||0)+st.rpm*26*dt)%(Math.PI*2);put();const q=st.rpm>0||Z?audio():null;if(q){const D=Math.hypot(P.x-st.x,P.z-st.z);q.g.gain.setTargetAtTime(st.rpm*.6/(1+D*D/900),snd.ctx.currentTime,.1);q.k.frequency.setTargetAtTime(1+st.rpm*20,snd.ctx.currentTime,.2)}}return}
+    if(st.park){st.rpm=Math.max(0,st.rpm-dt*.12);st.a=((st.a||0)+st.rpm*26*dt)%(Math.PI*2);put();if(snd.ctx&&st.rpm>0){const D=Math.hypot(P.x-st.x,P.z-st.z);snd.tobu({hane:st.rpm,m:1/(1+D*D/900)})}}return}
    if(st.rp3){
     if(st.folding){
      if(st.water&&(Math.abs(i.f)>.1||Math.abs(st.boatSpeed)>5))st.cine=false // 格納を待たずに走り出せる
@@ -258,6 +255,6 @@ export function heli({S,P,scene,wet,cam,say,snd,hud}){
     if(!st.folding&&st.deploy===1)st.cine=false
     st.idle=.7
    }st.idle+=dt;if(st.idle>1.3||st.first&&st.idle>.9){let d=st.yaw-st.cy;d=Math.atan2(Math.sin(d),Math.cos(d));st.cy+=d*Math.min(1,dt*(st.first?6:1+Math.min(2.4,Math.abs(vf)*.05)));st.cp+=(.2-st.cp)*Math.min(1,dt*1.1)}else st.cy+=st.yaw-oy;view()
-   const q=audio();if(q){const t=snd.ctx.currentTime,l=Math.min(1,Math.abs(vf)/TOP),m=st.first?.55:1;q.g.gain.setTargetAtTime((st.rpm*.62+(boat?.095+.46*Math.abs(vf)/42:0))*m,t,.12);q.k.frequency.setTargetAtTime(st.fromRobot?63+36*l:boat?15+Math.abs(vf)*1.1:1.5+st.rpm*19.5,t,.15);q.f1.frequency.setTargetAtTime((st.fromRobot?340:190)+l*110+Math.max(0,st.vy)*7,t,.2);q.air.gain.setTargetAtTime(st.fromRobot?.49+.42*l:boat?.24+Math.abs(vf)*.012:.12+l*.3,t,.2);q.w.frequency.setTargetAtTime(st.fromRobot?390+700*l:boat?84+Math.abs(vf)*5:500+st.rpm*2300+st.vy*12,t,.3);q.w2.frequency.setTargetAtTime(st.fromRobot?98+210*l:boat?46+Math.abs(vf)*2:200+st.rpm*760+st.vy*5,t,.3)}
+   if(snd.ctx){const j=!!st.fromRobot&&!boat;snd.tobu({hane:j?0:st.rpm,jet:j?st.rpm:0,fune:boat?1:0,l:Math.min(1,Math.abs(vf)/(boat?42:TOP)),up:cl(st.vy/12,0,1),m:st.first?.6:1})}
    hud?.(Math.hypot(st.vx,st.vz)*3.6,Math.max(0,st.y-Math.max(S.H(st.x,st.z),0)))}}
 }

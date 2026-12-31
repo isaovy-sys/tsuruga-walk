@@ -1,4 +1,5 @@
 // 操作中の設定は端末ごとに保持する。
+import {shutten} from './oto-shutten.js'
 export function options(store){
  const prefs={}
  const rows=[
@@ -62,6 +63,7 @@ export function options(store){
    new MutationObserver(sync).observe(document.querySelector('#menu header').parentElement,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['disabled']})
    sync()
   }
+  shutten(update)
   document.getElementById('gear').onclick=()=>{
    Object.assign(prefs,read())
    for(const el of box.querySelectorAll('select'))el.value=prefs[el.name]

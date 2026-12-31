@@ -105,7 +105,7 @@ export async function people(scene,count,U,only=false){
   const s=Math.min(1,Math.max(0,(v-3)/1.8));hr+=(s-hr)*e(8);hg+=(Math.min(1,v/1.1)-hg)*e(9);if(h.jn){// ジャンプ：しゃがむ・空中・着地。空中は上がる速さから姿を決めるので、高い所から下りても合う
    if(pre){if(!ja){ja=1;jk=v>2.4?1:0;ju=0}ju=Math.min(.15,ju+dt*(jk?3:1.5));jw+=(1-jw)*e(26)}else if(air){if(ja<2){if(!ja){jk=v>2.4?1:0;ju=.47}ja=2}ju+=(Math.min(.8,Math.max(.15,.15+.65*(5.3-vy)/10.6))-ju)*e(30);jw+=(1-jw)*e(ju>.4&&jw<.5?9:26)}else if(ja){if(ja<3){ja=3;ju=.8;if(jk)hc=0}ju=Math.min(1,ju+dt*(jk?1.1:.62));const k=jk?(ju-.8)/.16:(ju-.93)/.07+Math.min(1,v/2)*.8;jw=Math.min(jw,1-Math.min(1,Math.max(0,k)));if(jw<=.004){ja=0;jw=0}}
    me.jp.set(ju*(h.jn-1.001)/h.jn,jw,(h.fw+h.fi)*2+h.fr+h.fn+jk*h.jn,h.jn)}
-  if(!air)hc=(hc+d/(h.stride+(h.rs-h.stride)*hr))%1;hi=(hi+dt/h.id)%1
+  if(!air)hc=(hc+d/(h.stride+(h.rs-h.stride)*hr))%1;hero.k=hc;hi=(hi+dt/h.id)%1
   me.I.setMatrixAt(0,M.compose(at.set(x,y,z),turn.setFromAxisAngle(up,ha),one));me.ia.setXYZW(0,hc,hg,hi,hr);me.I.instanceMatrix.needsUpdate=me.ia.needsUpdate=me.it.needsUpdate=true}
  // 乗り降り。m は車の位置と傾き、t は 0（ドアの前に立つ）〜1（座って運転）
  hero.ride=(m,t)=>{jw=ja=0;me.jp.y=0;const n=me.h.fn;me.I.count=1;me.I.visible=true;me.I.setMatrixAt(0,m);me.ia.setXYZW(0,Math.min(n-1.001,Math.max(0,t)*(n-1))/n,n,0,2);me.I.instanceMatrix.needsUpdate=me.ia.needsUpdate=true}

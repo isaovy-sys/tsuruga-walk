@@ -24,7 +24,7 @@ export function suijou({S,scene,snd}){
  const put=(x,y,z,vx,vy,vz,life,s,al,mist=0,ago=0)=>{A[j*3]=x;A[j*3+1]=y;A[j*3+2]=z;V[j*3]=vx;V[j*3+1]=vy;V[j*3+2]=vz;K[j*4]=now-ago;K[j*4+1]=life;K[j*4+2]=s+mist*2;K[j*4+3]=al;if(from<0)from=j;j=(j+1)%N;live=Math.max(live,now+life)}
  let full=false;pts.onAfterRender=()=>{full=false};const flush=()=>{if(from<0)return;if(at[0].updateRanges.length>90)full=true;for(const a of at){if(full)a.clearUpdateRanges();else if(j>from)a.addUpdateRange(from*a.itemSize,(j-from)*a.itemSize);else a.clearUpdateRanges();a.needsUpdate=true}if(j<=from)full=true;from=-1}
  // 水をたたく音
- let nb=null;const zabun=k=>{const C=snd?.ctx,o=snd?.out;if(!C||!o||C.state!=='running')return;if(!nb){nb=C.createBuffer(1,C.sampleRate*1.6,C.sampleRate);const d=nb.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;l=l*.9+w*.1;d[i]=l*1.8+w*.35}}const t=C.currentTime,play=(type,f0,f1,v,at,de)=>{const s=C.createBufferSource(),f=C.createBiquadFilter(),g=C.createGain();s.buffer=nb;s.playbackRate.value=.85+Math.random()*.3;f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+de);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0001,t+de);s.connect(f);f.connect(g);g.connect(o);s.start(t,Math.random()*.3);s.stop(t+de+.05)};play('lowpass',420,110,.75*k+.02,.012,.38+.25*k);play('bandpass',2300,900,.34*k+.01,.05,.6+.7*k)}
+ const zabun=k=>snd?.mizu?.(k)
  const B={on:false,vy:0,wp:0,wr:0,vs:0,s:PT.map(()=>0),air:0,hit:0,rest:0,acc:0,e:0,r:0,said:0};
  // 波の高さと坂。川と湖では、その場所の水面の高さ（kawa.js）
  const nm=(x,z,t)=>{const k=S.kawa?.y(x,z);return k!=null?[k+S.kawa.yure(x,z,t),0,0]:S.nami?S.nami.at(x,z,t):[0,0,0]},wave=(x,z,t)=>nm(x,z,t)[0]
