@@ -45,7 +45,7 @@ export function cover(){
 }
 // 駅のそばから始まる時に映す場所：カメラの始まり、終わり、見る先（高さは地面から）
 const SHOTS=[[[-80,1.9,-44],[-73,2.3,-41],[-54,4.6,-68]],[[-20,60,120],[-46,54,96],[-300,4,-250]],[[-124,1.7,-46],[-119,2.2,-41],[-104,6.5,-92]]]
-export function title({back,fresh,SV,S,P,cam,step,draw,settings,quit,start,load,running}){
+export function title({who,dare,hero,back,fresh,SV,S,P,cam,step,draw,settings,quit,start,load,running}){
  const L=$('load'),box=document.createElement('nav'),pick=document.createElement('section');box.id='ttl';pick.id='pick';let over=false,hand=false
  const btn=(t,f,sub)=>{const b=document.createElement('button');b.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;b.append(s)}b.onclick=f;return b}
  // 暗くしてから切り替える。押した後の二度押しは受けない
@@ -57,17 +57,22 @@ export function title({back,fresh,SV,S,P,cam,step,draw,settings,quit,start,load,
  const saved=()=>[1,2,3].map(k=>[k,SV.get(k)]),sel=btn('セーブをえらぶ',()=>{const day=t=>{const d=new Date(t);return`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`},h=document.createElement('h2');h.textContent='セーブをえらぶ'
   pick.replaceChildren(h,...saved().map(([k,d])=>{const b=btn(d?`${k}　${d.place}`:`${k}　空き`,()=>leave(()=>{real();load(d)}),d?`${day(d.t)}　${d.car?'車':'歩き'}`:'');b.disabled=!d;return b}),btn('もどる',shut));pick.classList.add('on');box.inert=true;pick.querySelector('button:not(:disabled)').focus()})
  const shut=()=>{pick.classList.remove('on');box.inert=false;sel.focus()}
- sel.disabled=!saved().some(q=>q[1]);list.push(sel,btn('設定',settings),btn('ゲームを終了',quit));box.append(...list);L.append(box,pick)
+ const hw=btn('主人公　'+(who()?'女性':'男性'),()=>{const v=who()?0:1;hw.firstChild.data='主人公　'+(v?'女性':'男性');mise=performance.now()+9000;dare(v)});hw.id='dare';
+ sel.disabled=!saved().some(q=>q[1]);list.push(sel,hw,btn('設定',settings),btn('ゲームを終了',quit));box.append(...list);L.append(box,pick)
  addEventListener('keydown',function key(e){if(running()){removeEventListener('keydown',key);return}if($('settings').open)return;const on=pick.classList.contains('on');if(e.code==='Escape'&&on){shut();return}
   if(/^(Enter|NumpadEnter|Space)$/.test(e.code)){const b=document.activeElement;e.preventDefault();if(!e.repeat&&L.contains(b)&&b.matches('button')){hand=true;b.click();hand=false}return}
   const d={ArrowDown:1,KeyS:1,ArrowUp:-1,KeyW:-1}[e.code];if(!d)return;e.preventDefault();const l=[...(on?pick:box).querySelectorAll('button:not(:disabled)')],i=l.indexOf(document.activeElement);l[(i<0?(d>0?0:l.length-1):i+d+l.length)%l.length].focus()})
+ // ---- 主人公を選んでいる間は、その人を映す
+ let mise=0,sp=null;const erabi=()=>document.activeElement?.id==='dare'||box.querySelector('#dare:hover')||performance.now()<mise&&document.activeElement===box.querySelector('#dare')
+ const basho=()=>{let b=null;for(let i=0;i<12;i++){const a=i*Math.PI/6+.6,s=Math.sin(a),c=Math.cos(a);let k=0;for(let d=.6;d<6;d+=.6)if(S.inB(P.x+s*d,P.z+c*d)||Math.abs(S.floor(P.x+s*d,P.z+c*d)-S.floor(P.x,P.z))>.5)break;else k++;for(let d=1;d<9;d+=2)if(!S.inB(P.x-s*d,P.z-c*d))k+=.5;if(!b||k>b[0])b=[k,a]}return b[1]}
+ const sugata=(t,dt)=>{sp??=basho();const h=hero?.();if(!h)return false;const y=S.floor(P.x,P.z),a=sp+Math.sin(t*.35)*.5,f=innerWidth/innerHeight>1.2?.62:0,R=3.05;h(P.x,y,P.z,sp+Math.PI,dt,true);const X=P.x+Math.sin(a)*R,Z=P.z+Math.cos(a)*R,rx=Math.cos(a),rz=-Math.sin(a);cam.position.set(X,Math.max(S.floor(X,Z)+.4,y+1.18),Z);cam.lookAt(P.x-rx*f,y+.98,P.z-rz*f);cam.updateMatrixWorld();return true}
  // ---- うしろの街
  const near=mai.home&&Math.hypot(P.x+77,P.z+58)<330,LEN=near?15:1e9;let t0=0,last=0,n=0;const mix=(a,b,k)=>a+(b-a)*k
  const view=t=>{if(near){const[a,b,c]=SHOTS[Math.floor(t/LEN)%SHOTS.length],k=t%LEN/LEN,x=mix(a[0],b[0],k),z=mix(a[2],b[2],k);cam.position.set(x,S.floor(x,z)+mix(a[1],b[1],k),z);cam.lookAt(c[0],S.floor(c[0],c[2])+c[1],c[2])}
   else{const a=t*.022+.8,x=P.x+Math.cos(a)*85,z=P.z+Math.sin(a)*85;cam.position.set(x,P.y+58,z);cam.lookAt(P.x,P.y+12,P.z)}cam.updateMatrixWorld()}
- let frame=0;const one=now=>{if(running())return;requestAnimationFrame(one);if(document.hidden||over)return;const dt=Math.min(.05,(now-last)/1000||.016);last=now;t0+=dt;step(dt);S.tick(P.x,P.z,4);view(t0);if(n++%20===0)S.lodAll(cam.position.x,cam.position.z);draw();
+ let frame=0;const one=now=>{if(running())return;requestAnimationFrame(one);if(document.hidden||over)return;const dt=Math.min(.05,(now-last)/1000||.016);last=now;t0+=dt;step(dt);S.tick(P.x,P.z,4);const da=erabi()&&sugata(t0,dt);if(!da){view(t0);hero?.()?.(P.x,P.y,P.z,P.yaw,dt,false)}if(n++%20===0)S.lodAll(cam.position.x,cam.position.z);draw();
   if(++frame===3){L.classList.add('live');tomeru();list[0].focus()}
   // 場面の変わり目だけ、すっと暗くする
-  if(near&&frame>3)$('fade').classList.toggle('on',t0%LEN>LEN-.5)}
+  if(near&&frame>3&&!da)$('fade').classList.toggle('on',t0%LEN>LEN-.5)}
  requestAnimationFrame(one);return{view}
 }

@@ -43,7 +43,23 @@ export function paintShop(g,d){
   if(cv){
    for(let i=0;i<6;i++)shelf(i*87,back+5,85,4)
    if(!door)for(let i=0;i<3;i++)shelf(6+i*169,125,161,5)
-   else{for(let x of [0,355])shelf(x,103,157,7);grad(178,170,156,90,'#a29a83','#59544e')}
+   if(!door){
+    // 冷蔵ケース。反射用の追加描画はせず、奥の棚と一緒に焼き込む。
+    for(let j=0;j<2;j++){
+     const x=12+81*j
+     R(x,76,80,149,'#263038');shelf(x+4,94,72,6)
+     grad(x+3,90,74,126,'#dcfbff4d','#477ba026')
+     R(x+4,79,72,10,'#fffedf');R(x+68,133,4,38,'#d0d2c8')
+    }
+    R(349,66,146,37,'#faf5e4')
+    text('お弁当　おにぎり',422,85,18,'#432e25',138)
+   }else{
+    for(let x of [0,355])shelf(x,103,157,7)
+    grad(178,170,156,90,'#a29a83','#59544e')
+    R(332,104,153,57,'#c2beb0');R(328,99,162,9,'#f6f5eb')
+    R(357,76,46,24,'#273138');R(362,80,36,14,'#a5d3ce')
+    R(353,51,56,19,'#fbf5df');text('レジ',381,61,15,'#352f28',48)
+   }
   }else{
    for(let j=0;j<7;j++){
     const x=5+73*j
@@ -75,7 +91,7 @@ export function paintShop(g,d){
  }
  // 余白の幅204pxにメニューと注意表示を収める。店別の文字は記名店だけに使用。
  const burger=/マクドナルド|MOS/.test(d.id),chicken=d.id==='KFC',pizza=/テキサス/.test(d.id)
- const line1=burger?'バーガー':chicken?'チキン':pizza?'ピザ':cv?'コーヒー':cafe?'珈琲':/8番/.test(d.id)?'野菜らーめん':/家$/.test(d.id)?'牛丼':/製麺/.test(d.id)?'釜揚げうどん':'メニュー'
+ const line1=burger?'バーガー':chicken?'チキン':pizza?'ピザ':cv?'コーヒー':cafe?'珈琲':/8番/.test(d.id)?'野菜らーめん':/すき家|松屋|吉野家/.test(d.id)?'牛丼':/製麺/.test(d.id)?'釜揚げうどん':/アトム|寿司|スシロー|くら寿/.test(d.id)?'にぎり寿司':/ヨーロッパ軒/.test(d.id)?'ソースカツ丼':/ガスト/.test(d.id)?'ハンバーグ':'メニュー'
  R(822,516,198,246,'#f6efdd')
  R(828,522,186,50,d.band);text(line1,921,547,32,d.ink||(/セブン|ファミマ|アトム/.test(d.id)?'#24282c':'#ffffff'),174)
  const oval=(x,y,w,h,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()}
@@ -83,6 +99,19 @@ export function paintShop(g,d){
  if(cv||cafe){
   oval(927,678,74,18,'#e4dbcc');oval(963,638,26,27,'#fff7dc');oval(965,638,17,17,'#754730')
   R(873,616,83,49,'#fffaef');oval(914,664,41,13,'#fffaef');oval(914,613,42,16,'#fffaef');oval(914,614,36,11,'#331e10')
+ }else if(line1==='にぎり寿司'||line1==='ハンバーグ'){
+  oval(921,653,84,47,'#241f1a');oval(921,647,80,44,'#ede7d8')
+  if(line1==='にぎり寿司'){
+   for(let j=0;j<6;j++){
+    let x=875+j%3*46,y=626+Math.floor(j/3)*37
+    oval(x,y+7,21,14,'#d3c8b7');oval(x,y+4,20,13,'#fffcee')
+    oval(x,y,22,11,['#a62922','#fa9364','#e7c39d','#e7ad38','#ef8052','#bb4039'][j])
+    for(let k=-1;k<=1;k++)line(x-4+k*9,y+6,x+3+k*9,y-6,'#ffecdd88',2)
+   }
+  }else{
+   oval(905,649,53,31,'#583021');oval(904,641,48,25,'#8c4429')
+   for(let j=0;j<7;j++)oval(972+rand()*16,630+rand()*28,7,6,j%2?'#78a832':'#f9c547')
+  }
  }else if(burger){
   oval(922,691,72,8,'#311d14')
   oval(922,672,66,16,'#d78a36')
@@ -132,6 +161,18 @@ export function detailShop(d,{box,face,P,free,w,top,da,mw,n,dr,bh}){
   }
  }
  if(cv){
+  if(w>6&&free(P(da,.95))){
+   const width=Math.min(3.15,mw+.34),rim=id==='ローソン'?'#145794':id==='セブン'?'#874329':'#767f83'
+   bar(da,.54,width,.82,2.51,2.59,'#dadbd5')
+   bar(da,.96,width,.045,2.48,2.6,rim)
+   for(const side of [-1,1]){
+    bar(da+side*.32*width,.76,.47,.14,2.485,2.51,'#fff9d5')
+    bar(da+side*.24*mw,.23,.31,.022,1,1.06,rim)
+   }
+   // 入口前の誘導ブロック。車道側への張り出しを避ける。
+   bar(da,.68,.6,.58,.026,.036,'#c8a343')
+   for(let j=-2;j<=2;j++)bar(da+j*.107,.68,.045,.49,.036,.042,'#efd16a')
+  }
   // 既存の帯を表面だけ補正。元のロゴ面より奥に納める。
   if(id==='ファミマ'||id==='ローソン'){
    const fm=id==='ファミマ'
@@ -168,6 +209,16 @@ export function detailShop(d,{box,face,P,free,w,top,da,mw,n,dr,bh}){
    }
   }
  }else{
+  if(w>6&&!d.noren&&id!=='マクドナルド'&&free(P(da,.66))){
+   // 入口わきの壁付け献立ケース。枠と照明は既存の不透明材を共用。
+   const u=da+(dr>=n/2?-1:1)*(mw*.5+.33)
+   if(Math.abs(u)<w/2-.46){
+    bar(u,.326,.69,.18,.89,1.86,frame)
+    bar(u,.45,.77,.31,1.84,1.92,frame)
+    bar(u,.55,.57,.046,1.811,1.839,'#ffedbe')
+    face(u-.304,u+.304,.95,1.78,.425,822,516,198,246)
+   }
+  }
   if(id==='コメダ珈琲店'){
    for(let i=0;i<n;i++)if(i!==dr){
     const x=-w/2+(i+.5)*mw

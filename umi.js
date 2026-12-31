@@ -41,4 +41,16 @@ export function iwa(S,D,add,GB,wall){if(!D.iwa?.length)return;const by=new Map()
   p.forEach((a,i)=>{const b=p[(i+1)%p.length];wall(a,b)})}
  return[...by.values()]}
 // 川・池の岸：水の形のふちに沿って、石積みの低い壁を立てる。となりも水なら立てない
-export function*kishi(w,S,H,ws,inP){const W3=[1,1,1];let L=0;for(let i=0;i<w.p.length;i++){yield;const a=w.p[i],j=(i+1)%w.p.length,b=w.p[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l,n=Math.ceil(l/8);for(let k=0;k<n;k++){const P=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n],A=P(k),B=P(k+1),mx=(A[0]+B[0])/2+nx*.4,mz=(A[1]+B[1])/2+nz*.4;const ot=S.wg.at(mx,mz).some(q=>q!==w&&inP(q.p,mx,mz));if(ot||H(mx,mz)<-1)continue;const y0=w.levels[i]+(w.levels[j]-w.levels[i])*k/n,y1=w.levels[i]+(w.levels[j]-w.levels[i])*(k+1)/n,top=(q,y)=>Math.max(y+.1,H(...q)+.03,H(q[0]+nx*1.3,q[1]+nz*1.3)-.12),ya=top(A,y0),yb=top(B,y1),s=l/n;ws.q(ws.v(A[0],y0-1.4,A[1],-nx,.1,-nz,L/4,y0/4,W3,.5),ws.v(B[0],y1-1.4,B[1],-nx,.1,-nz,(L+s)/4,y1/4,W3,.5),ws.v(B[0],yb,B[1],-nx,.1,-nz,(L+s)/4,yb/4,W3,.9),ws.v(A[0],ya,A[1],-nx,.1,-nz,L/4,ya/4,W3,.9));const f=(q,y)=>[q[0]+nx*1.1,H(q[0]+nx*1.1,q[1]+nz*1.1)-.04,q[1]+nz*1.1],C=f(A),E=f(B);ws.q(ws.v(A[0],ya,A[1],0,1,0,L/4,0,W3,.9),ws.v(B[0],yb,B[1],0,1,0,(L+s)/4,0,W3,.9),ws.v(...E,0,1,0,(L+s)/4,.3,W3,.85),ws.v(...C,0,1,0,L/4,.3,W3,.85));L+=s}}}
+export function*kishi(w,S,H,ws,inP){const W3=[1,1,1];let L=0;for(let i=0;i<w.p.length;i++){yield;const a=w.p[i],j=(i+1)%w.p.length,b=w.p[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.05)continue;const nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l,n=Math.ceil(l/(w.lake?5:8));for(let k=0;k<n;k++){const P=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n],A=P(k),B=P(k+1),mx=(A[0]+B[0])/2+nx*.4,mz=(A[1]+B[1])/2+nz*.4;const ot=S.wg.at(mx,mz).some(q=>q!==w&&inP(q.p,mx,mz));if(ot||!w.lake&&H(mx,mz)<-1)continue;
+ // 島をつなぐ補助辺・水中の地図分割線には護岸を立てない
+ if(w.lake&&(inP(w.p,mx,mz)||S.wg.at(mx+nx,mz+nz).some(q=>q.lake&&q!==w&&inP(q.p,mx+nx,mz+nz))))continue;const y0=w.levels[i]+(w.levels[j]-w.levels[i])*k/n,y1=w.levels[i]+(w.levels[j]-w.levels[i])*(k+1)/n,top=(q,y)=>Math.max(y+.1,H(...q)+.03,H(q[0]+nx*1.3,q[1]+nz*1.3)-.12),ya=top(A,y0),yb=top(B,y1),s=l/n;
+ if(w.lake){
+ // 浅い岸は湿った砂利から土へ。急斜面は石積みを残す。
+ const beach=Math.max(ya,yb)-w.y<1.25,span=beach?1.35:.36
+ const edge=(q,u,d,h,c)=>ws.v(q[0]+nx*d,h,q[1]+nz*d,-nx*.35,.94,-nz*.35,u/3,d/3,c)
+ const wet=[.30,.32,.27],dry=beach?[.76,.69,.5]:[.64,.63,.57],grass=[.43,.48,.29]
+ const cut=(q,h,u)=>[edge(q,u,-.16,w.y-.14,wet),edge(q,u,.15,w.y+.045,wet),edge(q,u,span,h,dry),edge(q,u,span+.68,H(q[0]+nx*(span+.68),q[1]+nz*(span+.68))-.06,grass)]
+ const left=cut(A,ya,L),right=cut(B,yb,L+s)
+ for(let m=0;m<3;m++)ws.q(left[m],right[m],right[m+1],left[m+1])
+ L+=s;continue}
+ ws.q(ws.v(A[0],y0-1.4,A[1],-nx,.1,-nz,L/4,y0/4,W3,.5),ws.v(B[0],y1-1.4,B[1],-nx,.1,-nz,(L+s)/4,y1/4,W3,.5),ws.v(B[0],yb,B[1],-nx,.1,-nz,(L+s)/4,yb/4,W3,.9),ws.v(A[0],ya,A[1],-nx,.1,-nz,L/4,ya/4,W3,.9));const f=(q,y)=>[q[0]+nx*1.1,H(q[0]+nx*1.1,q[1]+nz*1.1)-.04,q[1]+nz*1.1],C=f(A),E=f(B);ws.q(ws.v(A[0],ya,A[1],0,1,0,L/4,0,W3,.9),ws.v(B[0],yb,B[1],0,1,0,(L+s)/4,0,W3,.9),ws.v(...E,0,1,0,(L+s)/4,.3,W3,.85),ws.v(...C,0,1,0,L/4,.3,W3,.85));L+=s}}}

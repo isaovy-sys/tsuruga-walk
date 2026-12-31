@@ -134,6 +134,19 @@ export async function chains({S,EM,wx,lin,H,obox,gbf,api}){slots();
    box('trim',da,.59,shade-.18,.065,top-.183,top-.161,'#ffe9ae')
   }
   if(!name&&w>3){
+   // 現在の店名が未確認の建物は無記名のまま、玄関と外壁に奥行きを付ける。
+   if(w>5&&n>=2){
+    const wood=d.W==='H',frame=wood?'#574338':'#919694'
+    for(const s of [-1,1]){
+     box('trim',da+s*mw*.41,.2,.06,.1,.03,2.36,frame)
+     box('trim',da+s*.086,.248,.032,.064,.86,1.31,'#a2a5a2')
+     box('trim',s*(w/2-.135),.26,.25,.26,0,top+.02,frame)
+    }
+    box('trim',da,.22,mw*.84,.13,2.29,2.41,frame)
+    box('trim',da,.32,.26,.09,2.32,2.38,'#29282a')
+    box('trim',da,.48,Math.min(1.8,mw),.61,.01,.028,'#474944')
+    box('trim',0,.38,w,.075,top+.025,top+.071,'#ccc9bc')
+   }
    // 店名板の代わりに入口の金属ひさしと、窓の縦枠を出す。
    for(let j=1;j<n;j++)box('trim',j*mw-w/2,dp+.03,.07,.09,.05,top,'#4d5354')
    if(!d.eave&&!d.awn){

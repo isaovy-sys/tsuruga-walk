@@ -7,7 +7,7 @@ async function human(n){const b=await(await fetch(n+'.bin')).arrayBuffer(),d=new
 function umbrella(){const u=new T.ConeGeometry(.56,.24,12,1,true);u.translate(.14,2.0,-.12);const g=[paint(u,'#ffffff'),cyl(.012,.012,.95,5,.14,1.55,-.12,'#9a9ea2')];return merge(g)}
 export async function life(S,scene,D){const L={},U={um:{value:0},tt:{value:0}};
  // ---- 歩く人
- const HM=ultra?[]:await Promise.all(['man','woman'].map(human)),PC=ultra?await people(scene,44,U).catch(e=>{console.error('人',e);throw e}):null,NP=mobile?26:PC?44:54,NH=NP/2,ph=[0,1].map(()=>new T.InstancedBufferAttribute(new Float32Array(NH*3),3)),angles=ph.map(()=>new T.InstancedBufferAttribute(new Float32Array(NH*4),4));
+ const HM=ultra?[]:await Promise.all(['man','woman'].map(human)),PC=ultra?await people(scene,44,U,false,S.who).catch(e=>{console.error('人',e);throw e}):null,NP=mobile?26:PC?44:54,NH=NP/2,ph=[0,1].map(()=>new T.InstancedBufferAttribute(new Float32Array(NH*3),3)),angles=ph.map(()=>new T.InstancedBufferAttribute(new Float32Array(NH*4),4));
  const IS=(PC?[]:HM).map(({g,t},k)=>{g.setAttribute('aw',ph[k]);g.setAttribute('legs',angles[k]);const hy=k?.86:.9,sy=k?1.29:1.46,m=new T.MeshStandardMaterial({map:t,roughness:.82,side:T.DoubleSide});m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 attribute float cm;attribute vec3 aw;attribute vec4 legs;attribute vec4 wt;uniform float um,tt;varying float vc;
 vec3 bend(vec3 p,float py,float pz,float a){float c=cos(a),s=sin(a),y=p.y-py,z=p.z-pz;return vec3(p.x,py+y*c-z*s,pz+y*s+z*c);}
@@ -88,7 +88,7 @@ float v=i==0?wt.z:wt.w,e=(-cos(f)*.245*on+.075)*v;float wrist=smoothstep(${(sy-.
  const pl=plazas[pp.indexOf(p)]
  if(pl&&Math.hypot(F.x-pl[0],F.z-pl[1])<90){p.plaza=pl;p.s=rnd();p.d=rnd()<.5?1:-1;p.on=true;p.sp=1.05+rnd()*.45;p.x=undefined;p.yaw=0;return}
  if(pp.indexOf(p)%3===0&&route(p,F,near))return;for(let t=0;t<14;t++){const a=rnd()*6.283,d=(near?12:45)+rnd()*(mobile?60:ultra?130:90),x=F.x+Math.cos(a)*d,z=F.z+Math.sin(a)*d;if(rnd()>town(x,z))continue;const s=S.rg.at(x,z).filter(s=>pedestrian(s.r));if(!s.length)continue;const e=s[rnd()*s.length|0];p.r=e.r;p.k=e.k;p.d=rnd()<.5?1:-1;p.s=rnd()*e.l;const xx=e.a[0]+p.s*e.u,zz=e.a[1]+p.s*e.v;if(p.r.c<8&&!settlement(xx,zz)&&(S.H(xx,zz)>75||Math.abs(S.H(xx+12,zz)-S.H(xx-12,zz))+Math.abs(S.H(xx,zz+12)-S.H(xx,zz-12))>3))continue;p.sd=rnd()<.5?1:-1;p.sp=1.05+rnd()*.5;p.wt=0;p.on=true;p.x=undefined;return}};
- const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),one=new T.Vector3(1,1,1);L.people=pp;L.hero=(PC||await people(scene,0,U,true).catch(()=>null))?.hero;L.show=PC&&((dt,at)=>{PC.begin(dt,pp);for(let i=0;i<10;i++){const[x,y,z,a]=at(i),p=pp[i];p.on=true;p.x=x;p.z=z;M.compose(V.set(x,y,z),Q.setFromAxisAngle(Y,a),one.setScalar(1));PC.set(i,M,p,IU)}IU.instanceMatrix.needsUpdate=true;IU.visible=U.um.value>.5;PC.end()});
+ const M=new T.Matrix4(),Q=new T.Quaternion(),Y=new T.Vector3(0,1,0),V=new T.Vector3(),one=new T.Vector3(1,1,1);L.people=pp;L.hero=(PC||await people(scene,0,U,true,S.who).catch(()=>null))?.hero;L.show=PC&&((dt,at)=>{PC.begin(dt,pp);for(let i=0;i<10;i++){const[x,y,z,a]=at(i),p=pp[i];p.on=true;p.x=x;p.z=z;M.compose(V.set(x,y,z),Q.setFromAxisAngle(Y,a),one.setScalar(1));PC.set(i,M,p,IU)}IU.instanceMatrix.needsUpdate=true;IU.visible=U.um.value>.5;PC.end()});
  L.resetPeople=F=>pp.forEach(p=>spawn(p,F,true));
  // 通常画質の二関節歩行。接地中は進んだ分だけ足を後方へ、遊脚だけ膝を曲げる。
  const gait=(p,i,dist)=>{

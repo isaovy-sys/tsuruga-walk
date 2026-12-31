@@ -3,6 +3,7 @@ import {shutten} from './oto-shutten.js'
 export function options(store){
  const prefs={}
  const rows=[
+ ['who','主人公',[[0,'男性'],[1,'女性']],0],
  ['limit','最高速度',[80,120,160,200,240].map(v=>[v,v+' km/h']),160],
  ['collision','車の当たり判定',[[0,'すべて有効'],[1,'ほかの車を通過'],[2,'車と建物を通過']],0],
  ['accel','加速',[[.75,'ゆったり'],[1,'標準'],[1.65,'スポーツ']],1],
